@@ -1,0 +1,60 @@
+@using System.Globalization
+@model IReadOnlyList<WebBanDoCongNghe.Models.Product>
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Quản trị</p>
+            <h1 class="page-title">Quản lý sản phẩm</h1>
+        </div>
+        <a asp-action="CreateProduct" class="btn btn-brand">Thêm sản phẩm</a>
+    </div>
+
+    <div class="table-shell">
+        <table class="table align-middle text-white mb-0">
+            <thead>
+                <tr>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Giá</th>
+                    <th>Tồn kho</th>
+                    <th>Nổi bật</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-secondary py-4">Chưa có sản phẩm nào trong database.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.Name</div>
+                                <div class="small text-secondary">@item.Brand</div>
+                            </td>
+                            <td>@item.Category</td>
+                            <td>@item.Price.ToString("C0", new CultureInfo("vi-VN"))</td>
+                            <td>@item.StockQuantity</td>
+                            <td>@(item.IsFeatured ? "Có" : "Không")</td>
+                            <td class="text-end">
+                                <a asp-action="EditProduct" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light">Sửa</a>
+                                <form asp-action="DeleteProduct" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xóa sản phẩm này?');">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,78 @@
+@using System.Globalization
+@model CartIndexViewModel
+@{
+    ViewData["Title"] = "Giỏ hàng";
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Mua sắm</p>
+            <h1 class="page-title">Giỏ hàng của bạn</h1>
+        </div>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-card">
+            Giỏ hàng đang trống. <a asp-controller="Products" asp-action="Index" class="table-link">Tiếp tục mua sắm</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="table-shell">
+                    <table class="table align-middle text-white mb-0">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Đơn giá</th>
+                                <th>Số lượng</th>
+                                <th>Thành tiền</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@item.Product?.Name</div>
+                                        <div class="small text-secondary">@item.Product?.Brand</div>
+                                    </td>
+                                    <td>@((item.Product?.Price ?? 0).ToString("C0", new CultureInfo("vi-VN")))</td>
+                                    <td>
+                                        <form asp-action="Update" method="post" class="d-flex gap-2 align-items-center">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="itemId" value="@item.Id" />
+                                            <input type="number" name="quantity" value="@item.Quantity" min="0" max="@Math.Max(item.Product?.StockQuantity ?? item.Quantity, item.Quantity)" class="form-control form-control-sm qty-input" />
+                                            <button type="submit" class="btn btn-sm btn-outline-light">Lưu</button>
+                                        </form>
+                                    </td>
+                                    <td>@(((item.Product?.Price ?? 0) * item.Quantity).ToString("C0", new CultureInfo("vi-VN")))</td>
+                                    <td>
+                                        <form asp-action="Remove" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="itemId" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="summary-card">
+                    <h3>Tóm tắt đơn hàng</h3>
+                    <div class="summary-row"><span>Tạm tính</span><strong>@Model.Subtotal.ToString("C0", new CultureInfo("vi-VN"))</strong></div>
+                    <div class="summary-row"><span>Phí vận chuyển</span><strong>Miễn phí</strong></div>
+                    <div class="summary-row total"><span>Tổng</span><strong>@Model.Subtotal.ToString("C0", new CultureInfo("vi-VN"))</strong></div>
+                    <a asp-action="Checkout" class="btn btn-brand w-100 mt-3">Tiến hành đặt hàng</a>
+                </div>
+            </div>
+        </div>
+    }
+</section>

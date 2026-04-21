@@ -1,0 +1,57 @@
+@model WebBanDoCongNghe.ViewModels.AdminUsersViewModel
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Quản trị</p>
+            <h1 class="page-title">Quản lý tài khoản</h1>
+        </div>
+    </div>
+
+    <div class="table-shell">
+        <table class="table align-middle text-white mb-0">
+            <thead>
+                <tr>
+                    <th>Tài khoản</th>
+                    <th>Email</th>
+                    <th>Vai trò</th>
+                    <th>Đổi vai trò</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Users.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-secondary py-4">Chưa có tài khoản nào.</td></tr>
+                }
+                else
+                {
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@user.UserName</div>
+                                <div class="small text-secondary">@user.FullName</div>
+                            </td>
+                            <td>@user.Email</td>
+                            <td><span class="status-pill">@user.Role</span></td>
+                            <td>
+                                <form asp-action="UpdateUserRole" method="post" class="d-flex gap-2 align-items-center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <select name="role" class="form-select form-select-sm">
+                                        <option value="Customer" selected="@(user.Role == "Customer")">Customer</option>
+                                        <option value="Admin" selected="@(user.Role == "Admin")">Admin</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-light">Lưu</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

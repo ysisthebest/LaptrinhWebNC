@@ -1,0 +1,16 @@
+@model WebBanDoCongNghe.ViewModels.ProductFormViewModel
+@{
+    ViewData["Title"] = "Sửa sản phẩm";
+}
+
+<section class="container section-space">
+    <div class="auth-card auth-wide">
+        <p class="section-kicker">Quản trị</p>
+        <h1 class="page-title">Cập nhật sản phẩm</h1>
+        <partial name="_ProductForm" model="Model" />
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,157 @@
+@using System.Globalization
+@model ProductsIndexViewModel
+@{
+    ViewData["Title"] = "Sản phẩm";
+    var priceCulture = new CultureInfo("vi-VN");
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Cửa hàng</p>
+            <h1 class="page-title">Danh sách sản phẩm</h1>
+            <p class="hero-subtitle">Tìm nhanh theo tên, thương hiệu, khoảng giá và tình trạng còn hàng.</p>
+        </div>
+        <div class="catalog-summary">
+            <span class="info-badge accent">@Model.TotalProducts sản phẩm phù hợp</span>
+        </div>
+    </div>
+
+    <form method="get" class="filter-panel">
+        <div class="catalog-toolbar">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label">Tìm kiếm</label>
+                    <input type="text" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Tên, thương hiệu, mô tả..." />
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label">Danh mục</label>
+                    <select name="category" class="form-select">
+                        <option value="">Tất cả</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category" selected="@(Model.Category == category)">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label">Thương hiệu</label>
+                    <select name="brand" class="form-select">
+                        <option value="">Tất cả</option>
+                        @foreach (var brand in Model.Brands)
+                        {
+                            <option value="@brand" selected="@(Model.Brand == brand)">@brand</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label">Giá từ</label>
+                    <input type="number" name="minPrice" value="@Model.MinPrice" min="0" step="1000" class="form-control" placeholder="0" />
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label">Giá đến</label>
+                    <input type="number" name="maxPrice" value="@Model.MaxPrice" min="0" step="1000" class="form-control" placeholder="Không giới hạn" />
+                </div>
+                <div class="col-lg-3 col-md-5">
+                    <label class="form-label">Sắp xếp</label>
+                    <select name="sortOrder" class="form-select">
+                        <option value="featured" selected="@(Model.SortOrder == "featured")">Nổi bật</option>
+                        <option value="newest" selected="@(Model.SortOrder == "newest")">Mới nhất</option>
+                        <option value="price-asc" selected="@(Model.SortOrder == "price-asc")">Giá tăng dần</option>
+                        <option value="price-desc" selected="@(Model.SortOrder == "price-desc")">Giá giảm dần</option>
+                        <option value="name-asc" selected="@(Model.SortOrder == "name-asc")">Tên A-Z</option>
+                        <option value="name-desc" selected="@(Model.SortOrder == "name-desc")">Tên Z-A</option>
+                        <option value="stock-desc" selected="@(Model.SortOrder == "stock-desc")">Tồn kho nhiều</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-4">
+                    <div class="form-check stock-check">
+                        <input class="form-check-input" type="checkbox" id="inStockOnly" name="inStockOnly" value="true" checked="@Model.InStockOnly" />
+                        <label class="form-check-label" for="inStockOnly">Chỉ hiện sản phẩm còn hàng</label>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 d-grid">
+                    <button type="submit" class="btn btn-brand">Áp dụng bộ lọc</button>
+                </div>
+                <div class="col-lg-3 col-md-6 d-grid">
+                    <a asp-action="Index" class="btn btn-outline-light">Đặt lại</a>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.SearchTerm is not null || Model.Category is not null || Model.Brand is not null || Model.MinPrice.HasValue || Model.MaxPrice.HasValue || Model.InStockOnly)
+    {
+        <div class="active-filters">
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+            {
+                <span class="info-badge">Từ khóa: @Model.SearchTerm</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Category))
+            {
+                <span class="info-badge">Danh mục: @Model.Category</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Brand))
+            {
+                <span class="info-badge">Thương hiệu: @Model.Brand</span>
+            }
+            @if (Model.MinPrice.HasValue || Model.MaxPrice.HasValue)
+            {
+                <span class="info-badge">
+                    Giá:
+                    @(Model.MinPrice?.ToString("N0", priceCulture) ?? "0")
+                    -
+                    @(Model.MaxPrice?.ToString("N0", priceCulture) ?? "Không giới hạn")
+                </span>
+            }
+            @if (Model.InStockOnly)
+            {
+                <span class="info-badge accent">Còn hàng</span>
+            }
+        </div>
+    }
+
+    <div class="product-grid mt-4">
+        @if (Model.Products.Count == 0)
+        {
+            <div class="empty-card">
+                Không tìm thấy sản phẩm phù hợp. Thử bỏ bớt điều kiện lọc hoặc điều chỉnh khoảng giá.
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model.Products)
+            {
+                <article class="product-card">
+                    <a asp-action="Details" asp-route-id="@item.Id" class="product-image-link">
+                        <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
+                    </a>
+                    <div class="product-meta">@item.Category · @item.Brand</div>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="product-title">@item.Name</a>
+                    <p class="product-desc">@item.Description</p>
+                    <div class="product-status-row">
+                        <span class="stock-line">Tồn kho: @item.StockQuantity</span>
+                        @if (item.IsFeatured)
+                        {
+                            <span class="status-pill">Nổi bật</span>
+                        }
+                    </div>
+                    <div class="product-footer">
+                        <span class="product-price">@item.Price.ToString("C0", priceCulture)</span>
+                        <div class="product-actions">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light">Chi tiết</a>
+                            <form asp-controller="Cart" asp-action="Add" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                <button type="submit" class="btn btn-sm btn-outline-light" @(item.StockQuantity == 0 ? "disabled" : null)>
+                                    @(item.StockQuantity == 0 ? "Hết hàng" : "Thêm giỏ")
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            }
+        }
+    </div>
+</section>

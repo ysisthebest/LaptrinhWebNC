@@ -1,0 +1,47 @@
+@model WebBanDoCongNghe.Models.Product
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container mt-5 pt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="#" class="text-decoration-none text-muted">@Model.Category</a></li>
+            <li class="breadcrumb-item active text-light" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row mt-4 bg-dark p-4 rounded-4 shadow-lg border border-secondary" style="background: var(--glass-bg) !important; backdrop-filter: blur(10px);">
+        <div class="col-md-6 mb-4 mb-md-0">
+            <div class="rounded-4 overflow-hidden shadow-lg h-100 d-flex align-items-center justify-content-center bg-black">
+                <img src="@Model.ImageUrl" class="img-fluid rounded-4 w-100" alt="@Model.Name" style="object-fit: cover; max-height: 500px;" onerror="this.src='https://via.placeholder.com/800x600?text=No+Image'" />
+            </div>
+        </div>
+        <div class="col-md-6 d-flex flex-column justify-content-center">
+            <span class="badge bg-primary mb-2 align-self-start">@Model.Category</span>
+            <h1 class="display-5 fw-bold text-gradient mb-3">@Model.Name</h1>
+            <p class="fs-4 text-primary fw-bold mb-4">@Model.Price.ToString("C0", new System.Globalization.CultureInfo("en-US"))</p>
+            
+            <div class="mb-4">
+                <h5 class="fw-semibold">Mô tả sản phẩm</h5>
+                <p class="text-muted" style="line-height: 1.8;">@Model.Description</p>
+            </div>
+            
+            <div class="d-grid gap-3 d-md-flex mt-auto">
+                <button class="btn-glow flex-grow-1 py-3 fs-5" type="button">
+                    <i class="bi bi-cart-plus me-2"></i> Thêm vào giỏ hàng
+                </button>
+                <button class="btn btn-outline-light rounded-pill px-4 py-3" type="button">
+                    <i class="bi bi-heart"></i>
+                </button>
+            </div>
+            
+            <div class="mt-4 pt-4 border-top border-secondary d-flex gap-4 text-muted">
+                <div class="d-flex align-items-center"><i class="bi bi-truck me-2 fs-5"></i> Miễn phí vận chuyển</div>
+                <div class="d-flex align-items-center"><i class="bi bi-shield-check me-2 fs-5"></i> Bảo hành 12 tháng</div>
+            </div>
+        </div>
+    </div>
+</div>

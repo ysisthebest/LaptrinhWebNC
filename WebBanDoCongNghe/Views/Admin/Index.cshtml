@@ -1,0 +1,72 @@
+@using System.Globalization
+@model WebBanDoCongNghe.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Quản trị";
+    var priceCulture = new CultureInfo("vi-VN");
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Quản trị</p>
+            <h1 class="page-title">Bảng điều khiển cửa hàng</h1>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="metric-card"><span>Sản phẩm</span><strong>@Model.TotalProducts</strong></div>
+        <div class="metric-card"><span>Người dùng</span><strong>@Model.TotalUsers</strong></div>
+        <div class="metric-card"><span>Đơn hàng</span><strong>@Model.TotalOrders</strong></div>
+        <div class="metric-card"><span>Đang chờ</span><strong>@Model.PendingOrders</strong></div>
+    </div>
+
+    <div class="summary-card mt-4 mb-4">
+        <div class="summary-row total">
+            <span>Thống kê doanh thu</span>
+            <strong>@Model.TotalRevenue.ToString("C0", priceCulture)</strong>
+        </div>
+        <div class="dashboard-grid revenue-grid mt-3">
+            <div class="metric-card"><span>Hôm nay</span><strong>@Model.TodayRevenue.ToString("C0", priceCulture)</strong></div>
+            <div class="metric-card"><span>Tháng này</span><strong>@Model.MonthlyRevenue.ToString("C0", priceCulture)</strong></div>
+            <div class="metric-card"><span>Đã hoàn tất</span><strong>@Model.CompletedRevenue.ToString("C0", priceCulture)</strong></div>
+        </div>
+    </div>
+
+    <div class="admin-actions">
+        <a asp-action="Products" class="btn btn-brand">Quản lý sản phẩm</a>
+        <a asp-action="Orders" class="btn btn-outline-light">Quản lý đơn hàng</a>
+        <a asp-action="RevenueReport" class="btn btn-outline-light">Thống kê doanh thu</a>
+        <a asp-action="Users" class="btn btn-outline-light">Quản lý tài khoản</a>
+    </div>
+
+    <div class="table-shell mt-4">
+        <table class="table align-middle text-white mb-0">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Trạng thái</th>
+                    <th>Tổng tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.LatestOrders.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-secondary py-4">Chưa có đơn hàng gần đây.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.LatestOrders)
+                    {
+                        <tr>
+                            <td>@item.OrderNumber</td>
+                            <td>@item.CustomerName</td>
+                            <td><span class="status-pill">@item.Status</span></td>
+                            <td>@item.TotalAmount.ToString("C0", priceCulture)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

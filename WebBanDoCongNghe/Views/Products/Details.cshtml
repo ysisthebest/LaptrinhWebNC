@@ -1,0 +1,126 @@
+@using System.Globalization
+@model ProductDetailsViewModel
+@{
+    ViewData["Title"] = Model.Product.Name;
+    var priceCulture = new CultureInfo("vi-VN");
+}
+
+<section class="container section-space">
+    <nav class="details-breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>/</span>
+        <a asp-controller="Products" asp-action="Index">Sản phẩm</a>
+        <span>/</span>
+        <a asp-controller="Products" asp-action="Index" asp-route-category="@Model.Product.Category">@Model.Product.Category</a>
+        <span>/</span>
+        <span>@Model.Product.Name</span>
+    </nav>
+
+    <div class="details-shell">
+        <div class="details-image-wrap">
+            <img src="@Model.Product.ImageUrl" alt="@Model.Product.Name" class="details-image" />
+        </div>
+        <div class="details-content">
+            <div class="product-meta">@Model.Product.Category · @Model.Product.Brand</div>
+            <h1 class="page-title">@Model.Product.Name</h1>
+            <div class="details-price">@Model.Product.Price.ToString("C0", priceCulture)</div>
+            <p class="details-desc">@Model.Product.Description</p>
+
+            <div class="detail-badges">
+                <span class="info-badge">Thương hiệu: @Model.Product.Brand</span>
+                <span class="info-badge">Danh mục: @Model.Product.Category</span>
+                <span class="info-badge">Tồn kho: @Model.AvailableStock</span>
+                <span class="info-badge @(Model.IsInStock ? "accent" : string.Empty)">
+                    @(Model.IsInStock ? "Có thể đặt hàng" : "Tạm hết hàng")
+                </span>
+                @if (Model.Product.IsFeatured)
+                {
+                    <span class="info-badge accent">Sản phẩm nổi bật</span>
+                }
+            </div>
+
+            <div class="details-highlights">
+                <div class="metric-card">
+                    <strong>@Model.Product.Price.ToString("N0", priceCulture)</strong>
+                    <span>Giá bán hiện tại</span>
+                </div>
+                <div class="metric-card">
+                    <strong>@Model.AvailableStock</strong>
+                    <span>Số lượng trong kho</span>
+                </div>
+                <div class="metric-card">
+                    <strong>@Model.Product.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                    <span>Ngày thêm vào hệ thống</span>
+                </div>
+            </div>
+
+            <form asp-controller="Cart" asp-action="Add" method="post" class="purchase-box">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@Model.Product.Id" />
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                <div class="quantity-box">
+                    <label for="quantity" class="form-label">Số lượng</label>
+                    <input id="quantity" name="quantity" type="number" min="1" max="@Math.Max(Model.AvailableStock, 1)" value="1" class="form-control" />
+                </div>
+                <button class="btn btn-brand btn-lg" type="submit" @(Model.IsInStock ? null : "disabled")>
+                    @(Model.IsInStock ? "Thêm vào giỏ hàng" : "Sản phẩm đã hết hàng")
+                </button>
+                <a asp-action="Index" asp-route-category="@Model.Product.Category" class="btn btn-outline-light btn-lg">Xem cùng danh mục</a>
+            </form>
+        </div>
+    </div>
+</section>
+
+@if (Model.SameBrandProducts.Count > 0)
+{
+    <section class="container section-space pt-0">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Cùng thương hiệu</p>
+                <h2>Sản phẩm @Model.Product.Brand khác</h2>
+            </div>
+        </div>
+        <div class="product-grid">
+            @foreach (var item in Model.SameBrandProducts)
+            {
+                <article class="product-card">
+                    <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
+                    <div class="product-meta">@item.Category · @item.Brand</div>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="product-title">@item.Name</a>
+                    <p class="product-desc">@item.Description</p>
+                    <div class="product-footer">
+                        <span class="product-price">@item.Price.ToString("C0", priceCulture)</span>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light">Xem</a>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.RelatedProducts.Count > 0)
+{
+    <section class="container section-space pt-0">
+        <div class="section-heading">
+            <div>
+                <p class="section-kicker">Liên quan</p>
+                <h2>Sản phẩm cùng danh mục</h2>
+            </div>
+        </div>
+        <div class="product-grid">
+            @foreach (var item in Model.RelatedProducts)
+            {
+                <article class="product-card">
+                    <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
+                    <div class="product-meta">@item.Category · @item.Brand</div>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="product-title">@item.Name</a>
+                    <p class="product-desc">@item.Description</p>
+                    <div class="product-footer">
+                        <span class="product-price">@item.Price.ToString("C0", priceCulture)</span>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light">Xem</a>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}

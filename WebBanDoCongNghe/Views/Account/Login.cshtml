@@ -1,0 +1,40 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <p class="section-kicker">Tài khoản</p>
+        <h1 class="page-title">Đăng nhập</h1>
+        <p class="text-secondary">Đăng nhập để thêm sản phẩm vào giỏ hàng, đặt hàng và xem lịch sử đơn.</p>
+
+        <form method="post" class="row g-3 mt-2">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="col-12">
+                <label asp-for="UserNameOrEmail" class="form-label"></label>
+                <input asp-for="UserNameOrEmail" class="form-control" />
+                <span asp-validation-for="UserNameOrEmail" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+            <div class="col-12 form-check ms-1">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
+            <div class="col-12 d-grid">
+                <button type="submit" class="btn btn-brand btn-lg">Đăng nhập</button>
+            </div>
+        </form>
+
+        <p class="mt-4 mb-0 text-secondary">Chưa có tài khoản? <a asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl" class="table-link">Đăng ký ngay</a></p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

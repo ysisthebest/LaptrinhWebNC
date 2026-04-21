@@ -1,0 +1,67 @@
+@using System.Globalization
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Thanh toán";
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Thanh toán</p>
+            <h1 class="page-title">Xác nhận thông tin đặt hàng</h1>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="admin-card">
+                <form method="post" class="row g-3">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="col-12">
+                        <label asp-for="CustomerName" class="form-label"></label>
+                        <input asp-for="CustomerName" class="form-control" />
+                        <span asp-validation-for="CustomerName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PhoneNumber" class="form-label"></label>
+                        <input asp-for="PhoneNumber" class="form-control" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ShippingAddress" class="form-label"></label>
+                        <input asp-for="ShippingAddress" class="form-control" />
+                        <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Note" class="form-label"></label>
+                        <textarea asp-for="Note" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Note" class="text-danger"></span>
+                    </div>
+                    <div class="col-12 d-grid">
+                        <button type="submit" class="btn btn-brand btn-lg">Đặt hàng ngay</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="summary-card">
+                <h3>Đơn hàng của bạn</h3>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="summary-item">
+                        <div>
+                            <div class="fw-semibold">@item.Product?.Name</div>
+                            <div class="small text-secondary">SL: @item.Quantity</div>
+                        </div>
+                        <strong>@(((item.Product?.Price ?? 0) * item.Quantity).ToString("C0", new CultureInfo("vi-VN")))</strong>
+                    </div>
+                }
+                <div class="summary-row total"><span>Tổng cộng</span><strong>@Model.Subtotal.ToString("C0", new CultureInfo("vi-VN"))</strong></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

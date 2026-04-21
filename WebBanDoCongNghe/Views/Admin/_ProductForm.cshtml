@@ -1,0 +1,67 @@
+@model WebBanDoCongNghe.ViewModels.ProductFormViewModel
+
+<form method="post" enctype="multipart/form-data" class="row g-3 mt-2">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ExistingImageUrl" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="col-md-6">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Brand" class="form-label"></label>
+        <input asp-for="Brand" class="form-control" />
+        <span asp-validation-for="Brand" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Category" class="form-label"></label>
+        <input asp-for="Category" class="form-control" />
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Price" class="form-label"></label>
+        <input asp-for="Price" class="form-control" />
+        <span asp-validation-for="Price" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="StockQuantity" class="form-label"></label>
+        <input asp-for="StockQuantity" class="form-control" />
+        <span asp-validation-for="StockQuantity" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ImageUrl" class="form-label"></label>
+        <input asp-for="ImageUrl" class="form-control" placeholder="https://..." />
+        <span asp-validation-for="ImageUrl" class="text-danger"></span>
+        <div class="form-text text-secondary">Có thể để trống nếu bạn tải ảnh từ máy.</div>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ImageFile" class="form-label"></label>
+        <input asp-for="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" />
+        <span asp-validation-for="ImageFile" class="text-danger"></span>
+        <div class="form-text text-secondary">Ảnh local sẽ được lưu trong thư mục `wwwroot/uploads/products`.</div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.ExistingImageUrl))
+    {
+        <div class="col-12">
+            <div class="image-preview-panel">
+                <div class="small text-secondary mb-2">Ảnh hiện tại</div>
+                <img src="@Model.ExistingImageUrl" alt="Ảnh sản phẩm" class="admin-image-preview" />
+            </div>
+        </div>
+    }
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" rows="5" class="form-control"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+    <div class="col-12 form-check ms-1">
+        <input asp-for="IsFeatured" class="form-check-input" />
+        <label asp-for="IsFeatured" class="form-check-label"></label>
+    </div>
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-brand">Lưu sản phẩm</button>
+        <a asp-action="Products" class="btn btn-outline-light">Quay lại</a>
+    </div>
+</form>

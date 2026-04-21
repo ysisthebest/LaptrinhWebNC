@@ -1,0 +1,63 @@
+@using System.Globalization
+@model WebBanDoCongNghe.ViewModels.ProductCategoriesViewModel
+@{
+    ViewData["Title"] = "Danh mục sản phẩm";
+    var priceCulture = new CultureInfo("vi-VN");
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Cửa hàng</p>
+            <h1 class="page-title">Danh mục sản phẩm</h1>
+            <p class="hero-subtitle">Xem nhanh từng nhóm sản phẩm, số lượng đang có và khoảng giá để đi vào đúng khu vực bạn cần.</p>
+        </div>
+        <div class="catalog-summary">
+            <span class="info-badge accent">@Model.TotalCategories danh mục</span>
+            <span class="info-badge">@Model.TotalProducts sản phẩm</span>
+            <span class="info-badge">@Model.TotalFeaturedProducts nổi bật</span>
+        </div>
+    </div>
+
+    <div class="category-overview-grid">
+        @foreach (var item in Model.Categories)
+        {
+            <article class="category-card">
+                <a asp-controller="Products" asp-action="Index" asp-route-category="@item.Name" class="category-cover-link">
+                    <img src="@item.CoverImageUrl" alt="@item.Name" class="category-cover" />
+                </a>
+                <div class="category-card-body">
+                    <div class="product-status-row">
+                        <span class="info-badge">@item.ProductCount sản phẩm</span>
+                        @if (item.FeaturedCount > 0)
+                        {
+                            <span class="status-pill">@item.FeaturedCount nổi bật</span>
+                        }
+                    </div>
+                    <a asp-controller="Products" asp-action="Index" asp-route-category="@item.Name" class="product-title">@item.Name</a>
+                    <p class="product-desc">Còn hàng: @item.InStockCount sản phẩm. Phù hợp để lọc nhanh theo nhóm và tìm đúng tầm giá.</p>
+                    <div class="category-meta-grid">
+                        <div class="metric-card compact">
+                            <span>Giá từ</span>
+                            <strong>@item.MinPrice.ToString("C0", priceCulture)</strong>
+                        </div>
+                        <div class="metric-card compact">
+                            <span>Giá đến</span>
+                            <strong>@item.MaxPrice.ToString("C0", priceCulture)</strong>
+                        </div>
+                    </div>
+                    <div class="active-filters mt-3">
+                        @foreach (var brand in item.Brands)
+                        {
+                            <span class="info-badge">@brand</span>
+                        }
+                    </div>
+                    <div class="product-footer mt-3">
+                        <span class="stock-line">Kho còn hàng: @item.InStockCount / @item.ProductCount</span>
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="@item.Name" class="btn btn-sm btn-outline-light">Xem sản phẩm</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+</section>

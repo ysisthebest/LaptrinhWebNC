@@ -1,0 +1,129 @@
+@using System.Globalization
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<section class="hero-section">
+    <div class="container hero-grid">
+        <div>
+            <span class="eyebrow">Nền tảng bán đồ công nghệ cho bài báo cáo</span>
+            <h1 class="hero-title">Web bán đồ công nghệ kết nối SQL Server, có đăng nhập và đặt hàng hoàn chỉnh.</h1>
+            <p class="hero-subtitle">Quản lý sản phẩm, giỏ hàng, đơn hàng và tài khoản ngay trên cùng một dự án ASP.NET Core MVC.</p>
+            <div class="hero-actions">
+                <a class="btn btn-brand" asp-controller="Products" asp-action="Index">Xem sản phẩm</a>
+                <a class="btn btn-outline-light" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+            </div>
+        </div>
+        <div class="stats-card">
+            <div class="stats-value">@Model.TotalProducts</div>
+            <div class="stats-label">Sản phẩm hiện có trong database</div>
+            <div class="mini-stats">
+                <div>
+                    <strong>@Model.Categories.Count</strong>
+                    <span>Danh mục</span>
+                </div>
+                <div>
+                    <strong>@Model.FeaturedProducts.Count</strong>
+                    <span>Nổi bật</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Danh mục</p>
+            <h2>Khám phá nhanh</h2>
+        </div>
+        <a asp-controller="Products" asp-action="Index" class="link-more">Xem toàn bộ</a>
+    </div>
+    <div class="category-strip">
+        @if (Model.Categories.Count == 0)
+        {
+            <div class="empty-card">Chưa có sản phẩm trong database. Hãy đăng ký tài khoản đầu tiên để vào trang quản trị và thêm dữ liệu.</div>
+        }
+        else
+        {
+            @foreach (var category in Model.Categories)
+            {
+                <a class="category-pill" asp-controller="Products" asp-action="Index" asp-route-category="@category">@category</a>
+            }
+        }
+    </div>
+</section>
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Nổi bật</p>
+            <h2>Sản phẩm đề xuất</h2>
+        </div>
+    </div>
+    <div class="product-grid">
+        @foreach (var item in Model.FeaturedProducts)
+        {
+            <article class="product-card">
+                <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
+                <div class="product-meta">@item.Category · @item.Brand</div>
+                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id" class="product-title">@item.Name</a>
+                <p class="product-desc">@item.Description</p>
+                <div class="product-footer">
+                    <span class="product-price">@item.Price.ToString("C0", new CultureInfo("vi-VN"))</span>
+                    <form asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@item.Id" />
+                        <input type="hidden" name="returnUrl" value="@Url.Action("Index", "Home")" />
+                        <button type="submit" class="btn btn-sm btn-outline-light">Thêm giỏ</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Mới cập nhật</p>
+            <h2>Sản phẩm mới thêm vào hệ thống</h2>
+        </div>
+    </div>
+    <div class="table-shell">
+        <table class="table align-middle text-white mb-0">
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Giá</th>
+                    <th>Tồn kho</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.LatestProducts.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-secondary py-4">Chưa có dữ liệu sản phẩm.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.LatestProducts)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id" class="table-link">@item.Name</a>
+                                <div class="small text-secondary">@item.Brand</div>
+                            </td>
+                            <td>@item.Category</td>
+                            <td>@item.Price.ToString("C0", new CultureInfo("vi-VN"))</td>
+                            <td>@item.StockQuantity</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

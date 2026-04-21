@@ -1,0 +1,37 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\tinh1\\OneDrive\\Documents\\codeisez\\C#\\WebBanDoCongNghe\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{4E5B7177-DBC7-4267-91FE-14221025E570}|WebBanDoCongNghe\\WebBanDoCongNghe.csproj|c:\\users\\tinh1\\onedrive\\documents\\codeisez\\c#\\webbandocongnghe\\webbandocongnghe\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4E5B7177-DBC7-4267-91FE-14221025E570}|WebBanDoCongNghe\\WebBanDoCongNghe.csproj|solutionrelative:webbandocongnghe\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\tinh1\\OneDrive\\Documents\\codeisez\\C#\\WebBanDoCongNghe\\WebBanDoCongNghe\\Program.cs",
+              "RelativeDocumentMoniker": "WebBanDoCongNghe\\Program.cs",
+              "ToolTip": "C:\\Users\\tinh1\\OneDrive\\Documents\\codeisez\\C#\\WebBanDoCongNghe\\WebBanDoCongNghe\\Program.cs",
+              "RelativeToolTip": "WebBanDoCongNghe\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAADMAAAA0AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-21T07:39:00.748Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
