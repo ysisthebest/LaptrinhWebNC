@@ -351,6 +351,7 @@ textarea {
 }
 
 .product-card {
+    position: relative;
     padding: 1rem;
     display: flex;
     flex-direction: column;
@@ -362,8 +363,23 @@ textarea {
     border-color: rgba(255, 179, 71, 0.35);
 }
 
-.product-image-link {
-    display: block;
+.product-card-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+}
+
+.product-card > *:not(.product-card-link) {
+    position: relative;
+}
+
+.product-footer,
+.product-actions,
+.product-card form,
+.product-card .btn,
+.product-card button {
+    z-index: 2;
 }
 
 .product-image,
@@ -757,3 +773,5 @@ textarea {
         min-height: 280px;
     }
 }
+
+

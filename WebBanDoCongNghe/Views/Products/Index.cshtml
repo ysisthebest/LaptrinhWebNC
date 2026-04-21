@@ -123,11 +123,10 @@
             @foreach (var item in Model.Products)
             {
                 <article class="product-card">
-                    <a asp-action="Details" asp-route-id="@item.Id" class="product-image-link">
-                        <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
-                    </a>
-                    <div class="product-meta">@item.Category · @item.Brand</div>
-                    <a asp-action="Details" asp-route-id="@item.Id" class="product-title">@item.Name</a>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="product-card-link" aria-label="Xem chi tiet @item.Name"></a>
+                    <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
+                    <div class="product-meta">@item.Category &middot; @item.Brand</div>
+                    <h3 class="product-title">@item.Name</h3>
                     <p class="product-desc">@item.Description</p>
                     <div class="product-status-row">
                         <span class="stock-line">Tồn kho: @item.StockQuantity</span>
@@ -155,3 +154,5 @@
         }
     </div>
 </section>
+
+

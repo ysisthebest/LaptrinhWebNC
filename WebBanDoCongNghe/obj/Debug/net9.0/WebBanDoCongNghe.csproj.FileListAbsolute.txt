@@ -362,7 +362,6 @@ C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\temp-build-output\WebBanDoCongNghe.runtimeconfig.json
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\temp-build-output\WebBanDoCongNghe.staticwebassets.endpoints.json
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\temp-build-output\WebBanDoCongNghe.staticwebassets.runtime.json
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\obj\Debug\net9.0\compressed\pqym9i0uwg-{0}-efttroh1y2-efttroh1y2.gz
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\temp-build-verify\appsettings.Development.json
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\temp-build-verify\appsettings.json
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\temp-build-verify\temp-build-output\appsettings.Development.json
@@ -520,12 +519,6 @@ C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\temp-build-verify\WebBanDoCongNghe.runtimeconfig.json
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\temp-build-verify\WebBanDoCongNghe.staticwebassets.endpoints.json
 C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\temp-build-verify\WebBanDoCongNghe.staticwebassets.runtime.json
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Caching.Abstractions.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Caching.Memory.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Configuration.Abstractions.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.DependencyInjection.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.DependencyInjection.Abstractions.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Logging.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Logging.Abstractions.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Options.dll
-C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\bin\Debug\net9.0\Microsoft.Extensions.Primitives.dll
+C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\obj\Debug\net9.0\WebBanDoCongNghe.sourcelink.json
+C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\obj\Debug\net9.0\staticwebassets.upToDateCheck.txt
+C:\Users\tinh1\OneDrive\Documents\codeisez\C#\WebBanDoCongNghe\WebBanDoCongNghe\obj\Debug\net9.0\compressed\pqym9i0uwg-{0}-le3xs00e22-le3xs00e22.gz
