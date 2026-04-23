@@ -11,7 +11,7 @@
     --accent: #3dd9b3;
     --danger: #ff6b6b;
     --shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
-    --font-sans: "Be Vietnam Pro", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-sans: "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif;
 }
 
 html {

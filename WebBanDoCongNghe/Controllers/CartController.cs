@@ -20,6 +20,12 @@ namespace WebBanDoCongNghe.Controllers
 
         public async Task<IActionResult> Index()
         {
+            var blocked = BlockAdminCartAccess();
+            if (blocked != null)
+            {
+                return blocked;
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -40,6 +46,12 @@ namespace WebBanDoCongNghe.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(int productId, int quantity = 1, string? returnUrl = null)
         {
+            var blocked = BlockAdminCartAccess();
+            if (blocked != null)
+            {
+                return blocked;
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -89,6 +101,12 @@ namespace WebBanDoCongNghe.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(int itemId, int quantity)
         {
+            var blocked = BlockAdminCartAccess();
+            if (blocked != null)
+            {
+                return blocked;
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -122,6 +140,12 @@ namespace WebBanDoCongNghe.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Remove(int itemId)
         {
+            var blocked = BlockAdminCartAccess();
+            if (blocked != null)
+            {
+                return blocked;
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -142,6 +166,12 @@ namespace WebBanDoCongNghe.Controllers
         [HttpGet]
         public async Task<IActionResult> Checkout()
         {
+            var blocked = BlockAdminCartAccess();
+            if (blocked != null)
+            {
+                return blocked;
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -170,6 +200,12 @@ namespace WebBanDoCongNghe.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Checkout(CheckoutViewModel model)
         {
+            var blocked = BlockAdminCartAccess();
+            if (blocked != null)
+            {
+                return blocked;
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -250,6 +286,17 @@ namespace WebBanDoCongNghe.Controllers
                 .Where(x => x.UserId == userId)
                 .OrderByDescending(x => x.CreatedAtUtc)
                 .ToListAsync();
+        }
+
+        private IActionResult? BlockAdminCartAccess()
+        {
+            if (!User.IsInRole("Admin"))
+            {
+                return null;
+            }
+
+            TempData["ErrorMessage"] = "Tai khoan quan tri khong su dung gio hang.";
+            return RedirectToAction("Index", "Admin");
         }
     }
 }

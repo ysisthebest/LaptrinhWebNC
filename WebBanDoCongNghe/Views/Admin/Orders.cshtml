@@ -1,36 +1,70 @@
 @using System.Globalization
-@model IReadOnlyList<WebBanDoCongNghe.Models.Order>
+@using WebBanDoCongNghe.Models
+@model WebBanDoCongNghe.ViewModels.AdminOrdersIndexViewModel
 @{
-    ViewData["Title"] = "Quản lý đơn hàng";
+    ViewData["Title"] = "Quan ly don hang";
 }
 
 <section class="container section-space">
     <div class="section-heading">
         <div>
-            <p class="section-kicker">Quản trị</p>
-            <h1 class="page-title">Quản lý đơn hàng</h1>
+            <p class="section-kicker">Quan tri</p>
+            <h1 class="page-title">Quan ly don hang</h1>
         </div>
     </div>
+
+    <form method="get" class="filter-panel mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label" for="searchTerm">Tim kiem</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Ma don, ten khach hang, so dien thoai..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="status">Trang thai</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Tat ca trang thai</option>
+                    @foreach (OrderStatus item in Enum.GetValues(typeof(OrderStatus)))
+                    {
+                        <option value="@item" selected="@(Model.Status == item)">@item.ToVietnamese()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="fromDate">Tu ngay</label>
+                <input id="fromDate" name="fromDate" type="date" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="toDate">Den ngay</label>
+                <input id="toDate" name="toDate" type="date" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-brand">Loc</button>
+            </div>
+            <div class="col-12">
+                <a asp-action="Orders" class="btn btn-outline-light">Bo loc</a>
+            </div>
+        </div>
+    </form>
 
     <div class="table-shell">
         <table class="table align-middle text-white mb-0">
             <thead>
                 <tr>
-                    <th>Mã đơn</th>
-                    <th>Khách hàng</th>
-                    <th>Ngày đặt</th>
-                    <th>Tổng tiền</th>
-                    <th>Trạng thái</th>
+                    <th>Ma don</th>
+                    <th>Khach hang</th>
+                    <th>Ngay dat</th>
+                    <th>Tong tien</th>
+                    <th>Trang thai</th>
                 </tr>
             </thead>
             <tbody>
-                @if (Model.Count == 0)
+                @if (Model.Orders.Count == 0)
                 {
-                    <tr><td colspan="5" class="text-center text-secondary py-4">Chưa có đơn hàng nào.</td></tr>
+                    <tr><td colspan="5" class="text-center text-secondary py-4">Khong tim thay don hang phu hop.</td></tr>
                 }
                 else
                 {
-                    @foreach (var item in Model)
+                    @foreach (var item in Model.Orders)
                     {
                         <tr>
                             <td>@item.OrderNumber</td>
@@ -41,16 +75,20 @@
                             <td>@item.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@item.TotalAmount.ToString("C0", new CultureInfo("vi-VN"))</td>
                             <td>
-                                <form asp-action="UpdateOrderStatus" method="post" class="d-flex gap-2 align-items-center">
+                                <form asp-action="UpdateOrderStatus" method="post" class="d-flex gap-2 align-items-center flex-wrap">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="searchTerm" value="@Model.SearchTerm" />
+                                    <input type="hidden" name="currentStatus" value="@Model.Status" />
+                                    <input type="hidden" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+                                    <input type="hidden" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
                                     <select name="status" class="form-select form-select-sm">
-                                        @foreach (OrderStatus status in Enum.GetValues(typeof(OrderStatus)))
+                                        @foreach (OrderStatus statusItem in Enum.GetValues(typeof(OrderStatus)))
                                         {
-                                            <option value="@status" selected="@(item.Status == status)">@status</option>
+                                            <option value="@statusItem" selected="@(item.Status == statusItem)">@statusItem.ToVietnamese()</option>
                                         }
                                     </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-light">Lưu</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-light">Luu</button>
                                 </form>
                             </td>
                         </tr>

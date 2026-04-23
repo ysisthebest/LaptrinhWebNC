@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -56,13 +58,60 @@ namespace WebBanDoCongNghe.Controllers
             return View(model);
         }
 
-        public async Task<IActionResult> Products()
+        public async Task<IActionResult> Products(string? searchTerm, string? category, string? brand, bool inStockOnly = false)
         {
-            var products = await _context.Products
-                .OrderByDescending(x => x.CreatedAtUtc)
-                .ToListAsync();
+            searchTerm = searchTerm?.Trim();
+            category = category?.Trim();
+            brand = brand?.Trim();
 
-            return View(products);
+            var productsQuery = _context.Products.AsNoTracking().AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                productsQuery = productsQuery.Where(x =>
+                    x.Name.Contains(searchTerm) ||
+                    x.Brand.Contains(searchTerm) ||
+                    x.Category.Contains(searchTerm) ||
+                    x.Description.Contains(searchTerm));
+            }
+
+            if (!string.IsNullOrWhiteSpace(category))
+            {
+                productsQuery = productsQuery.Where(x => x.Category == category);
+            }
+
+            if (!string.IsNullOrWhiteSpace(brand))
+            {
+                productsQuery = productsQuery.Where(x => x.Brand == brand);
+            }
+
+            if (inStockOnly)
+            {
+                productsQuery = productsQuery.Where(x => x.StockQuantity > 0);
+            }
+
+            var model = new AdminProductsIndexViewModel
+            {
+                Products = await productsQuery
+                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .ToListAsync(),
+                Categories = await _context.Products.AsNoTracking()
+                    .Select(x => x.Category)
+                    .Distinct()
+                    .OrderBy(x => x)
+                    .ToListAsync(),
+                Brands = await _context.Products.AsNoTracking()
+                    .Select(x => x.Brand)
+                    .Distinct()
+                    .OrderBy(x => x)
+                    .ToListAsync(),
+                SearchTerm = searchTerm,
+                Category = category,
+                Brand = brand,
+                InStockOnly = inStockOnly
+            };
+
+            return View(model);
         }
 
         [HttpGet]
@@ -78,6 +127,7 @@ namespace WebBanDoCongNghe.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateProduct(ProductFormViewModel model)
         {
+            await ValidateProductNameAsync(model);
             await ValidateProductImageAsync(model);
 
             if (!ModelState.IsValid)
@@ -103,7 +153,7 @@ namespace WebBanDoCongNghe.Controllers
             _context.Products.Add(product);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Đã thêm sản phẩm mới.";
+            TempData["SuccessMessage"] = "Da them san pham moi.";
             return RedirectToAction(nameof(Products));
         }
 
@@ -134,6 +184,7 @@ namespace WebBanDoCongNghe.Controllers
                 return NotFound();
             }
 
+            await ValidateProductNameAsync(model, existingProduct.Id);
             await ValidateProductImageAsync(model);
 
             if (!ModelState.IsValid)
@@ -155,7 +206,7 @@ namespace WebBanDoCongNghe.Controllers
             existingProduct.IsFeatured = model.IsFeatured;
 
             await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Đã cập nhật sản phẩm.";
+            TempData["SuccessMessage"] = "Da cap nhat san pham.";
             return RedirectToAction(nameof(Products));
         }
 
@@ -166,32 +217,167 @@ namespace WebBanDoCongNghe.Controllers
             var product = await _context.Products.FindAsync(id);
             if (product != null)
             {
+                var hasOrderItems = await _context.OrderItems.AnyAsync(x => x.ProductId == id);
+                if (hasOrderItems)
+                {
+                    TempData["ErrorMessage"] = "Khong the xoa san pham da ton tai trong don hang.";
+                    return RedirectToAction(nameof(Products));
+                }
+
                 DeleteLocalImage(product.ImageUrl);
                 _context.Products.Remove(product);
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Đã xóa sản phẩm.";
+                TempData["SuccessMessage"] = "Da xoa san pham.";
             }
 
             return RedirectToAction(nameof(Products));
         }
 
-        public async Task<IActionResult> Orders()
+        public async Task<IActionResult> Orders(string? searchTerm, OrderStatus? status, DateTime? fromDate, DateTime? toDate)
         {
-            var orders = await _context.Orders
+            searchTerm = searchTerm?.Trim();
+            var ordersQuery = _context.Orders
                 .Include(x => x.User)
                 .Include(x => x.OrderItems)
-                .OrderByDescending(x => x.CreatedAtUtc)
-                .ToListAsync();
+                .AsNoTracking()
+                .AsQueryable();
 
-            return View(orders);
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                ordersQuery = ordersQuery.Where(x =>
+                    x.OrderNumber.Contains(searchTerm) ||
+                    x.CustomerName.Contains(searchTerm) ||
+                    x.PhoneNumber.Contains(searchTerm));
+            }
+
+            if (status.HasValue)
+            {
+                ordersQuery = ordersQuery.Where(x => x.Status == status.Value);
+            }
+
+            if (fromDate.HasValue)
+            {
+                var from = fromDate.Value.Date;
+                ordersQuery = ordersQuery.Where(x => x.CreatedAtUtc >= from);
+            }
+
+            if (toDate.HasValue)
+            {
+                var toExclusive = toDate.Value.Date.AddDays(1);
+                ordersQuery = ordersQuery.Where(x => x.CreatedAtUtc < toExclusive);
+            }
+
+            var model = new AdminOrdersIndexViewModel
+            {
+                Orders = await ordersQuery
+                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .ToListAsync(),
+                SearchTerm = searchTerm,
+                Status = status,
+                FromDate = fromDate?.Date,
+                ToDate = toDate?.Date
+            };
+
+            return View(model);
         }
 
         [HttpGet]
         public async Task<IActionResult> RevenueReport(DateTime? fromDate, DateTime? toDate)
         {
+            return View(await BuildRevenueReportAsync(fromDate, toDate));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportRevenueReport(DateTime? fromDate, DateTime? toDate)
+        {
+            var model = await BuildRevenueReportAsync(fromDate, toDate);
+            var content = BuildRevenueReportExcel(model);
+            var fileName = $"bao-cao-doanh-thu-{model.FromDate:yyyyMMdd}-{model.ToDate:yyyyMMdd}.xls";
+
+            return File(Encoding.UTF8.GetBytes(content), "application/vnd.ms-excel; charset=utf-8", fileName);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> PrintRevenueReport(DateTime? fromDate, DateTime? toDate)
+        {
+            return View(await BuildRevenueReportAsync(fromDate, toDate));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateOrderStatus(int id, OrderStatus status, string? searchTerm, OrderStatus? currentStatus, DateTime? fromDate, DateTime? toDate)
+        {
+            var order = await _context.Orders.FindAsync(id);
+            if (order == null)
+            {
+                return NotFound();
+            }
+
+            if (!CanTransition(order.Status, status))
+            {
+                TempData["ErrorMessage"] = "Khong the chuyen trang thai don hang theo cach nay.";
+                return RedirectToAction(nameof(Orders), new { searchTerm, status = currentStatus, fromDate, toDate });
+            }
+
+            order.Status = status;
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Da cap nhat trang thai don hang.";
+            return RedirectToAction(nameof(Orders), new { searchTerm, status = currentStatus, fromDate, toDate });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Users()
+        {
+            var model = new AdminUsersViewModel
+            {
+                Users = await _context.Users
+                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .ToListAsync()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateUserRole(int id, string role)
+        {
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            if (role is not ("Admin" or "Customer"))
+            {
+                TempData["ErrorMessage"] = "Vai tro khong hop le.";
+                return RedirectToAction(nameof(Users));
+            }
+
+            user.Role = role;
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = $"Da cap nhat vai tro cho tai khoan {user.UserName}.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        private async Task ValidateProductNameAsync(ProductFormViewModel model, int? ignoreProductId = null)
+        {
+            var normalizedName = model.Name.Trim();
+            var productExists = await _context.Products.AnyAsync(x =>
+                x.Id != ignoreProductId &&
+                x.Name.ToLower() == normalizedName.ToLower());
+
+            if (productExists)
+            {
+                ModelState.AddModelError(nameof(model.Name), "Ten san pham da ton tai.");
+            }
+        }
+
+        private async Task<AdminRevenueReportViewModel> BuildRevenueReportAsync(DateTime? fromDate, DateTime? toDate)
+        {
             var today = DateTime.UtcNow.Date;
-            var from = (fromDate?.Date ?? today.AddDays(-13));
-            var to = (toDate?.Date ?? today);
+            var from = fromDate?.Date ?? today.AddDays(-13);
+            var to = toDate?.Date ?? today;
 
             if (from > to)
             {
@@ -246,7 +432,7 @@ namespace WebBanDoCongNghe.Controllers
                 .GroupBy(x => x.Status)
                 .Select(group => new RevenueStatusViewModel
                 {
-                    Label = group.Key.ToString(),
+                    Label = group.Key.ToVietnamese(),
                     Revenue = group.Where(x => x.Status != OrderStatus.Cancelled).Sum(x => x.TotalAmount),
                     OrderCount = group.Count(),
                     ToneClass = group.Key switch
@@ -294,7 +480,7 @@ namespace WebBanDoCongNghe.Controllers
                 .Take(8)
                 .ToList();
 
-            var model = new AdminRevenueReportViewModel
+            return new AdminRevenueReportViewModel
             {
                 FromDate = from,
                 ToDate = to,
@@ -311,59 +497,61 @@ namespace WebBanDoCongNghe.Controllers
                 CategoryRevenue = categoryRevenue,
                 TopProducts = topProducts
             };
-
-            return View(model);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateOrderStatus(int id, OrderStatus status)
+        private static bool CanTransition(OrderStatus currentStatus, OrderStatus nextStatus)
         {
-            var order = await _context.Orders.FindAsync(id);
-            if (order == null)
+            if (currentStatus == nextStatus)
             {
-                return NotFound();
+                return true;
             }
 
-            order.Status = status;
-            await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Đã cập nhật trạng thái đơn hàng.";
-            return RedirectToAction(nameof(Orders));
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> Users()
-        {
-            var model = new AdminUsersViewModel
+            return currentStatus switch
             {
-                Users = await _context.Users
-                    .OrderByDescending(x => x.CreatedAtUtc)
-                    .ToListAsync()
+                OrderStatus.Pending => nextStatus is OrderStatus.Processing or OrderStatus.Completed or OrderStatus.Cancelled,
+                OrderStatus.Processing => nextStatus is OrderStatus.Completed or OrderStatus.Cancelled,
+                OrderStatus.Completed => false,
+                OrderStatus.Cancelled => false,
+                _ => false
             };
-
-            return View(model);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateUserRole(int id, string role)
+        private static string BuildRevenueReportExcel(AdminRevenueReportViewModel model)
         {
-            var user = await _context.Users.FindAsync(id);
-            if (user == null)
-            {
-                return NotFound();
-            }
+            var culture = CultureInfo.InvariantCulture;
+            var builder = new StringBuilder();
 
-            if (role is not ("Admin" or "Customer"))
-            {
-                TempData["ErrorMessage"] = "Vai trò không hợp lệ.";
-                return RedirectToAction(nameof(Users));
-            }
+            builder.AppendLine("<html><head><meta charset=\"utf-8\" /></head><body>");
+            builder.AppendLine($"<h2>Bao cao doanh thu tu {model.FromDate:dd/MM/yyyy} den {model.ToDate:dd/MM/yyyy}</h2>");
+            builder.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
+            builder.AppendLine("<tr><th>Chi so</th><th>Gia tri</th></tr>");
+            builder.AppendLine($"<tr><td>Tong don hang</td><td>{model.TotalOrders}</td></tr>");
+            builder.AppendLine($"<tr><td>Don hoan tat</td><td>{model.CompletedOrders}</td></tr>");
+            builder.AppendLine($"<tr><td>Don dang xu ly/cho</td><td>{model.PendingOrders}</td></tr>");
+            builder.AppendLine($"<tr><td>Doanh thu</td><td>{model.TotalRevenue.ToString(culture)}</td></tr>");
+            builder.AppendLine($"<tr><td>Gia tri trung binh/don</td><td>{model.AverageOrderValue.ToString(culture)}</td></tr>");
+            builder.AppendLine("</table>");
 
-            user.Role = role;
-            await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = $"Đã cập nhật vai trò cho tài khoản {user.UserName}.";
-            return RedirectToAction(nameof(Users));
+            builder.AppendLine("<h3>Doanh thu theo ngay</h3>");
+            builder.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
+            builder.AppendLine("<tr><th>Ngay</th><th>So don</th><th>Doanh thu</th></tr>");
+            foreach (var item in model.DailyRevenue)
+            {
+                builder.AppendLine($"<tr><td>{item.Label}</td><td>{item.OrderCount}</td><td>{item.Revenue.ToString(culture)}</td></tr>");
+            }
+            builder.AppendLine("</table>");
+
+            builder.AppendLine("<h3>Top san pham</h3>");
+            builder.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
+            builder.AppendLine("<tr><th>San pham</th><th>Danh muc</th><th>So luong</th><th>Doanh thu</th></tr>");
+            foreach (var item in model.TopProducts)
+            {
+                builder.AppendLine($"<tr><td>{System.Net.WebUtility.HtmlEncode(item.ProductName)}</td><td>{System.Net.WebUtility.HtmlEncode(item.Category)}</td><td>{item.QuantitySold}</td><td>{item.Revenue.ToString(culture)}</td></tr>");
+            }
+            builder.AppendLine("</table>");
+            builder.AppendLine("</body></html>");
+
+            return builder.ToString();
         }
 
         private ProductFormViewModel MapToProductForm(Product product)
@@ -387,7 +575,7 @@ namespace WebBanDoCongNghe.Controllers
         {
             if (model.ImageFile == null && string.IsNullOrWhiteSpace(model.ImageUrl) && string.IsNullOrWhiteSpace(model.ExistingImageUrl))
             {
-                ModelState.AddModelError(nameof(model.ImageFile), "Hãy nhập URL ảnh hoặc tải ảnh từ máy.");
+                ModelState.AddModelError(nameof(model.ImageFile), "Hay nhap URL anh hoac tai anh tu may.");
             }
 
             if (model.ImageFile != null)
@@ -395,17 +583,17 @@ namespace WebBanDoCongNghe.Controllers
                 var extension = Path.GetExtension(model.ImageFile.FileName).ToLowerInvariant();
                 if (!AllowedImageExtensions.Contains(extension))
                 {
-                    ModelState.AddModelError(nameof(model.ImageFile), "Chỉ chấp nhận file ảnh jpg, jpeg, png, webp hoặc gif.");
+                    ModelState.AddModelError(nameof(model.ImageFile), "Chi chap nhan file anh jpg, jpeg, png, webp hoac gif.");
                 }
 
                 if (model.ImageFile.Length <= 0)
                 {
-                    ModelState.AddModelError(nameof(model.ImageFile), "File ảnh không hợp lệ.");
+                    ModelState.AddModelError(nameof(model.ImageFile), "File anh khong hop le.");
                 }
 
                 if (model.ImageFile.Length > 5 * 1024 * 1024)
                 {
-                    ModelState.AddModelError(nameof(model.ImageFile), "Dung lượng ảnh tối đa là 5MB.");
+                    ModelState.AddModelError(nameof(model.ImageFile), "Dung luong anh toi da la 5MB.");
                 }
             }
 

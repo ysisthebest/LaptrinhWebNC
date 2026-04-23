@@ -2,9 +2,10 @@
 @using Microsoft.EntityFrameworkCore
 @inject WebBanDoCongNghe.Data.AppDbContext Db
 @{
+    var isAdmin = User.IsInRole("Admin");
     var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
     var cartCount = 0;
-    if (int.TryParse(userIdClaim, out var currentUserId))
+    if (!isAdmin && int.TryParse(userIdClaim, out var currentUserId))
     {
         cartCount = await Db.CartItems.Where(x => x.UserId == currentUserId).SumAsync(x => (int?)x.Quantity) ?? 0;
     }
@@ -15,9 +16,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - TVT Store</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -37,17 +35,20 @@
                         <li class="nav-item"><a class="nav-link" asp-controller="Products" asp-action="Index">Sản phẩm</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Products" asp-action="Categories">Danh mục</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="Orders" asp-action="Index">Đơn hàng</a></li>
-                        @if (User.IsInRole("Admin"))
+                        @if (isAdmin)
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Quản trị</a></li>
                         }
                     </ul>
                     <div class="d-flex align-items-center gap-2 nav-actions">
-                        <a class="btn btn-cart" asp-controller="Cart" asp-action="Index">
-                            <i class="bi bi-cart3"></i>
-                            <span>Giỏ hàng</span>
-                            <span class="cart-count">@cartCount</span>
-                        </a>
+                        @if (!isAdmin)
+                        {
+                            <a class="btn btn-cart" asp-controller="Cart" asp-action="Index">
+                                <i class="bi bi-cart3"></i>
+                                <span>Giỏ hàng</span>
+                                <span class="cart-count">@cartCount</span>
+                            </a>
+                        }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <div class="dropdown">
@@ -58,7 +59,7 @@
                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">
                                     <li><a class="dropdown-item" asp-controller="Orders" asp-action="Index">Lịch sử đơn hàng</a></li>
                                     <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a></li>
-                                    @if (User.IsInRole("Admin"))
+                                    @if (isAdmin)
                                     {
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="Products">Quản lý sản phẩm</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="Orders">Quản lý đơn hàng</a></li>

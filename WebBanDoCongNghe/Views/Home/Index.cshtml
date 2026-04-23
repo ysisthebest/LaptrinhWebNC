@@ -2,6 +2,7 @@
 @model HomeViewModel
 @{
     ViewData["Title"] = "Trang chủ";
+    var isAdmin = User.IsInRole("Admin");
 }
 
 <section class="hero-section">
@@ -73,12 +74,15 @@
                 <p class="product-desc">@item.Description</p>
                 <div class="product-footer">
                     <span class="product-price">@item.Price.ToString("C0", new CultureInfo("vi-VN"))</span>
-                    <form asp-controller="Cart" asp-action="Add" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="productId" value="@item.Id" />
-                        <input type="hidden" name="returnUrl" value="@Url.Action("Index", "Home")" />
-                        <button type="submit" class="btn btn-sm btn-outline-light">Thêm giỏ</button>
-                    </form>
+                    @if (!isAdmin)
+                    {
+                        <form asp-controller="Cart" asp-action="Add" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@item.Id" />
+                            <input type="hidden" name="returnUrl" value="@Url.Action("Index", "Home")" />
+                            <button type="submit" class="btn btn-sm btn-outline-light">Thêm giỏ</button>
+                        </form>
+                    }
                 </div>
             </article>
         }
@@ -128,4 +132,3 @@
         </table>
     </div>
 </section>
-

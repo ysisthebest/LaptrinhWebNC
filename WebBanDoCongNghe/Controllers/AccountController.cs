@@ -35,12 +35,12 @@ namespace WebBanDoCongNghe.Controllers
 
             if (await _context.Users.AnyAsync(u => u.UserName == model.UserName))
             {
-                ModelState.AddModelError(nameof(model.UserName), "Tên đăng nhập đã tồn tại.");
+                ModelState.AddModelError(nameof(model.UserName), "Ten dang nhap da ton tai.");
             }
 
             if (await _context.Users.AnyAsync(u => u.Email == model.Email))
             {
-                ModelState.AddModelError(nameof(model.Email), "Email đã được sử dụng.");
+                ModelState.AddModelError(nameof(model.Email), "Email da duoc su dung.");
             }
 
             if (!ModelState.IsValid)
@@ -61,13 +61,11 @@ namespace WebBanDoCongNghe.Controllers
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            await SignInAsync(user, false);
-
             TempData["SuccessMessage"] = isFirstUser
-                ? "Tạo tài khoản thành công. Tài khoản đầu tiên được cấp quyền quản trị để bạn quản lý sản phẩm."
-                : "Đăng ký thành công.";
+                ? "Tao tai khoan thanh cong. Tai khoan dau tien duoc cap quyen quan tri. Hay dang nhap de tiep tuc."
+                : "Dang ky thanh cong. Hay dang nhap de tiep tuc.";
 
-            return LocalRedirect(returnUrl ?? Url.Action("Index", "Home")!);
+            return RedirectToAction(nameof(Login), new { returnUrl });
         }
 
         [HttpGet]
@@ -92,12 +90,12 @@ namespace WebBanDoCongNghe.Controllers
             var user = await _context.Users.FirstOrDefaultAsync(u => u.UserName == loginValue || u.Email == loginValue);
             if (user == null || user.PasswordHash != model.Password)
             {
-                ModelState.AddModelError(string.Empty, "Thông tin đăng nhập không chính xác.");
+                ModelState.AddModelError(string.Empty, "Thong tin dang nhap khong chinh xac.");
                 return View(model);
             }
 
             await SignInAsync(user, model.RememberMe);
-            TempData["SuccessMessage"] = $"Xin chào {user.FullName}!";
+            TempData["SuccessMessage"] = $"Xin chao {user.FullName}!";
 
             return LocalRedirect(returnUrl ?? Url.Action("Index", "Home")!);
         }
@@ -133,7 +131,7 @@ namespace WebBanDoCongNghe.Controllers
 
             if (user.PasswordHash != model.CurrentPassword)
             {
-                ModelState.AddModelError(nameof(model.CurrentPassword), "Mật khẩu hiện tại không đúng.");
+                ModelState.AddModelError(nameof(model.CurrentPassword), "Mat khau hien tai khong dung.");
                 return View(model);
             }
 
@@ -141,7 +139,7 @@ namespace WebBanDoCongNghe.Controllers
             await _context.SaveChangesAsync();
 
             await SignInAsync(user, false);
-            TempData["SuccessMessage"] = "Đổi mật khẩu thành công.";
+            TempData["SuccessMessage"] = "Doi mat khau thanh cong.";
             return RedirectToAction("Index", "Home");
         }
 
@@ -150,7 +148,7 @@ namespace WebBanDoCongNghe.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            TempData["SuccessMessage"] = "Bạn đã đăng xuất.";
+            TempData["SuccessMessage"] = "Ban da dang xuat.";
             return RedirectToAction("Index", "Home");
         }
 

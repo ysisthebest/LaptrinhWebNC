@@ -10,7 +10,7 @@
             <p class="section-kicker">Chi tiết đơn hàng</p>
             <h1 class="page-title">@Model.OrderNumber</h1>
         </div>
-        <span class="status-pill">@Model.Status</span>
+        <span class="status-pill">@Model.Status.ToVietnamese()</span>
     </div>
 
     <div class="row g-4">

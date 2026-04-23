@@ -12,6 +12,7 @@ namespace WebBanDoCongNghe.ViewModels
         public decimal CompletedRevenue { get; set; }
         public decimal AverageOrderValue { get; set; }
         public decimal MaxDailyRevenue { get; set; }
+        public bool HasData => TotalOrders > 0;
         public IReadOnlyList<RevenuePointViewModel> DailyRevenue { get; set; } = [];
         public IReadOnlyList<RevenueStatusViewModel> StatusRevenue { get; set; } = [];
         public IReadOnlyList<RevenueCategoryViewModel> CategoryRevenue { get; set; } = [];

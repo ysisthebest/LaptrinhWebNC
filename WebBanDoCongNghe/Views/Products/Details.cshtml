@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = Model.Product.Name;
     var priceCulture = new CultureInfo("vi-VN");
+    var isAdmin = User.IsInRole("Admin");
 }
 
 <section class="container section-space">
@@ -54,19 +55,24 @@
                 </div>
             </div>
 
-            <form asp-controller="Cart" asp-action="Add" method="post" class="purchase-box">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="productId" value="@Model.Product.Id" />
-                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                <div class="quantity-box">
-                    <label for="quantity" class="form-label">Số lượng</label>
-                    <input id="quantity" name="quantity" type="number" min="1" max="@Math.Max(Model.AvailableStock, 1)" value="1" class="form-control" />
-                </div>
-                <button class="btn btn-brand btn-lg" type="submit" @(Model.IsInStock ? null : "disabled")>
-                    @(Model.IsInStock ? "Thêm vào giỏ hàng" : "Sản phẩm đã hết hàng")
-                </button>
+            <div class="purchase-box">
+                @if (!isAdmin)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex flex-wrap gap-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.Product.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <div class="quantity-box">
+                            <label for="quantity" class="form-label">Số lượng</label>
+                            <input id="quantity" name="quantity" type="number" min="1" max="@Math.Max(Model.AvailableStock, 1)" value="1" class="form-control" />
+                        </div>
+                        <button class="btn btn-brand btn-lg align-self-end" type="submit" @(Model.IsInStock ? null : "disabled")>
+                            @(Model.IsInStock ? "Thêm vào giỏ hàng" : "Sản phẩm đã hết hàng")
+                        </button>
+                    </form>
+                }
                 <a asp-action="Index" asp-route-category="@Model.Product.Category" class="btn btn-outline-light btn-lg">Xem cùng danh mục</a>
-            </form>
+            </div>
         </div>
     </div>
 </section>
@@ -126,5 +132,3 @@
         </div>
     </section>
 }
-
-

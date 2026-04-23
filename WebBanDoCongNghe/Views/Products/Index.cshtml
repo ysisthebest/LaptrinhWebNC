@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Sản phẩm";
     var priceCulture = new CultureInfo("vi-VN");
+    var isAdmin = User.IsInRole("Admin");
 }
 
 <section class="container section-space">
@@ -139,14 +140,17 @@
                         <span class="product-price">@item.Price.ToString("C0", priceCulture)</span>
                         <div class="product-actions">
                             <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light">Chi tiết</a>
-                            <form asp-controller="Cart" asp-action="Add" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="productId" value="@item.Id" />
-                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
-                                <button type="submit" class="btn btn-sm btn-outline-light" @(item.StockQuantity == 0 ? "disabled" : null)>
-                                    @(item.StockQuantity == 0 ? "Hết hàng" : "Thêm giỏ")
-                                </button>
-                            </form>
+                            @if (!isAdmin)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@item.Id" />
+                                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                    <button type="submit" class="btn btn-sm btn-outline-light" @(item.StockQuantity == 0 ? "disabled" : null)>
+                                        @(item.StockQuantity == 0 ? "Hết hàng" : "Thêm giỏ")
+                                    </button>
+                                </form>
+                            }
                         </div>
                     </div>
                 </article>
@@ -154,5 +158,3 @@
         }
     </div>
 </section>
-
-

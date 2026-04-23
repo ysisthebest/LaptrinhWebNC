@@ -1,58 +1,60 @@
 @using System.Globalization
 @model WebBanDoCongNghe.ViewModels.AdminRevenueReportViewModel
 @{
-    ViewData["Title"] = "Thống kê doanh thu";
+    ViewData["Title"] = "Thong ke doanh thu";
     var priceCulture = new CultureInfo("vi-VN");
 }
 
 <section class="container section-space">
     <div class="section-heading">
         <div>
-            <p class="section-kicker">Quản trị</p>
-            <h1 class="page-title">Thống kê doanh thu</h1>
-            <p class="hero-subtitle">Theo dõi doanh thu theo ngày, trạng thái đơn hàng, danh mục bán chạy và sản phẩm mang lại giá trị cao nhất.</p>
+            <p class="section-kicker">Quan tri</p>
+            <h1 class="page-title">Thong ke doanh thu</h1>
+            <p class="hero-subtitle">Theo doi doanh thu theo ngay, trang thai don hang, danh muc ban chay va san pham mang lai gia tri cao nhat.</p>
         </div>
         <div class="catalog-summary">
             <span class="info-badge accent">@Model.TotalRevenue.ToString("C0", priceCulture)</span>
-            <span class="info-badge">@Model.TotalOrders đơn trong kỳ</span>
+            <span class="info-badge">@Model.TotalOrders don trong ky</span>
         </div>
     </div>
 
     <form method="get" class="filter-panel">
         <div class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label" for="fromDate">Từ ngày</label>
+            <div class="col-md-3">
+                <label class="form-label" for="fromDate">Tu ngay</label>
                 <input id="fromDate" name="fromDate" type="date" value="@Model.FromDate.ToString("yyyy-MM-dd")" class="form-control" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label" for="toDate">Đến ngày</label>
+            <div class="col-md-3">
+                <label class="form-label" for="toDate">Den ngay</label>
                 <input id="toDate" name="toDate" type="date" value="@Model.ToDate.ToString("yyyy-MM-dd")" class="form-control" />
             </div>
-            <div class="col-md-4 d-grid">
-                <button type="submit" class="btn btn-brand">Cập nhật thống kê</button>
+            <div class="col-md-6 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-brand">Cap nhat thong ke</button>
+                <a asp-action="ExportRevenueReport" asp-route-fromDate="@Model.FromDate.ToString("yyyy-MM-dd")" asp-route-toDate="@Model.ToDate.ToString("yyyy-MM-dd")" class="btn btn-outline-light">Xuat Excel</a>
+                <a asp-action="PrintRevenueReport" asp-route-fromDate="@Model.FromDate.ToString("yyyy-MM-dd")" asp-route-toDate="@Model.ToDate.ToString("yyyy-MM-dd")" class="btn btn-outline-light" target="_blank">In / Luu PDF</a>
             </div>
         </div>
     </form>
 
-    <div class="dashboard-grid mt-4">
-        <div class="metric-card"><span>Tổng doanh thu</span><strong>@Model.TotalRevenue.ToString("C0", priceCulture)</strong></div>
-        <div class="metric-card"><span>Đơn hoàn tất</span><strong>@Model.CompletedOrders</strong></div>
-        <div class="metric-card"><span>Đang xử lý/chờ</span><strong>@Model.PendingOrders</strong></div>
-        <div class="metric-card"><span>Giá trị TB / đơn</span><strong>@Model.AverageOrderValue.ToString("C0", priceCulture)</strong></div>
-    </div>
+    @if (!Model.HasData)
+    {
+        <div class="empty-card mt-4">Khong co du lieu trong khoang thoi gian da chon.</div>
+    }
+    else
+    {
+        <div class="dashboard-grid mt-4">
+            <div class="metric-card"><span>Tong doanh thu</span><strong>@Model.TotalRevenue.ToString("C0", priceCulture)</strong></div>
+            <div class="metric-card"><span>Don hoan tat</span><strong>@Model.CompletedOrders</strong></div>
+            <div class="metric-card"><span>Dang xu ly/cho</span><strong>@Model.PendingOrders</strong></div>
+            <div class="metric-card"><span>Gia tri TB / don</span><strong>@Model.AverageOrderValue.ToString("C0", priceCulture)</strong></div>
+        </div>
 
-    <div class="chart-layout mt-4">
-        <section class="summary-card chart-panel">
-            <div class="summary-row total">
-                <span>Biểu đồ doanh thu theo ngày</span>
-                <strong>@Model.FromDate.ToString("dd/MM") - @Model.ToDate.ToString("dd/MM")</strong>
-            </div>
-            @if (Model.DailyRevenue.Count == 0)
-            {
-                <div class="empty-card mt-3">Không có dữ liệu trong khoảng thời gian đã chọn.</div>
-            }
-            else
-            {
+        <div class="chart-layout mt-4">
+            <section class="summary-card chart-panel">
+                <div class="summary-row total">
+                    <span>Bieu do doanh thu theo ngay</span>
+                    <strong>@Model.FromDate.ToString("dd/MM") - @Model.ToDate.ToString("dd/MM")</strong>
+                </div>
                 <div class="bar-chart mt-4">
                     @foreach (var point in Model.DailyRevenue)
                     {
@@ -63,97 +65,97 @@
                                 <div class="bar-chart-column" style="height:@height.ToString(CultureInfo.InvariantCulture)%"></div>
                             </div>
                             <div class="bar-chart-label">@point.Label</div>
-                            <div class="stock-line">@point.OrderCount đơn</div>
+                            <div class="stock-line">@point.OrderCount don</div>
                         </div>
                     }
                 </div>
-            }
-        </section>
+            </section>
 
-        <section class="summary-card chart-panel">
-            <div class="summary-row total">
-                <span>Phân bổ theo trạng thái đơn</span>
-                <strong>@Model.CompletedRevenue.ToString("C0", priceCulture)</strong>
-            </div>
-            <div class="status-chart-list mt-3">
-                @foreach (var item in Model.StatusRevenue)
-                {
-                    var width = Model.TotalRevenue <= 0 ? 0 : Math.Round((item.Revenue / Model.TotalRevenue) * 100, 2);
-                    <div class="status-chart-item">
-                        <div class="summary-row">
-                            <span>@item.Label</span>
-                            <strong>@item.Revenue.ToString("C0", priceCulture)</strong>
-                        </div>
-                        <div class="status-chart-track">
-                            <div class="status-chart-fill @item.ToneClass" style="width:@width.ToString(CultureInfo.InvariantCulture)%"></div>
-                        </div>
-                        <div class="stock-line mt-2">@item.OrderCount đơn</div>
-                    </div>
-                }
-            </div>
-        </section>
-    </div>
-
-    <div class="chart-layout mt-4">
-        <section class="table-shell chart-panel">
-            <div class="summary-row total mb-3">
-                <span>Doanh thu theo danh mục</span>
-                <strong>@Model.CategoryRevenue.Count danh mục</strong>
-            </div>
-            @{
-                var maxCategoryRevenue = Model.CategoryRevenue.Count == 0 ? 0 : Model.CategoryRevenue.Max(x => x.Revenue);
-            }
-            <div class="status-chart-list">
-                @foreach (var item in Model.CategoryRevenue)
-                {
-                    var width = maxCategoryRevenue <= 0 ? 0 : Math.Round((item.Revenue / maxCategoryRevenue) * 100, 2);
-                    <div class="status-chart-item">
-                        <div class="summary-row">
-                            <span>@item.Category</span>
-                            <strong>@item.Revenue.ToString("C0", priceCulture)</strong>
-                        </div>
-                        <div class="status-chart-track">
-                            <div class="status-chart-fill tone-brand" style="width:@width.ToString(CultureInfo.InvariantCulture)%"></div>
-                        </div>
-                        <div class="stock-line mt-2">Đã bán @item.QuantitySold sản phẩm</div>
-                    </div>
-                }
-            </div>
-        </section>
-
-        <section class="table-shell chart-panel">
-            <div class="summary-row total mb-3">
-                <span>Top sản phẩm mang doanh thu cao</span>
-                <strong>@Model.TopProducts.Count sản phẩm</strong>
-            </div>
-            <table class="table align-middle text-white mb-0">
-                <thead>
-                    <tr>
-                        <th>Sản phẩm</th>
-                        <th>Danh mục</th>
-                        <th>Số lượng bán</th>
-                        <th>Doanh thu</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.TopProducts.Count == 0)
+            <section class="summary-card chart-panel">
+                <div class="summary-row total">
+                    <span>Phan bo theo trang thai don</span>
+                    <strong>@Model.CompletedRevenue.ToString("C0", priceCulture)</strong>
+                </div>
+                <div class="status-chart-list mt-3">
+                    @foreach (var item in Model.StatusRevenue)
                     {
-                        <tr><td colspan="4" class="text-center text-secondary py-4">Chưa có dữ liệu bán hàng hoàn tất trong kỳ.</td></tr>
+                        var width = Model.TotalRevenue <= 0 ? 0 : Math.Round((item.Revenue / Model.TotalRevenue) * 100, 2);
+                        <div class="status-chart-item">
+                            <div class="summary-row">
+                                <span>@item.Label</span>
+                                <strong>@item.Revenue.ToString("C0", priceCulture)</strong>
+                            </div>
+                            <div class="status-chart-track">
+                                <div class="status-chart-fill @item.ToneClass" style="width:@width.ToString(CultureInfo.InvariantCulture)%"></div>
+                            </div>
+                            <div class="stock-line mt-2">@item.OrderCount don</div>
+                        </div>
                     }
-                    else
+                </div>
+            </section>
+        </div>
+
+        <div class="chart-layout mt-4">
+            <section class="table-shell chart-panel">
+                <div class="summary-row total mb-3">
+                    <span>Doanh thu theo danh muc</span>
+                    <strong>@Model.CategoryRevenue.Count danh muc</strong>
+                </div>
+                @{
+                    var maxCategoryRevenue = Model.CategoryRevenue.Count == 0 ? 0 : Model.CategoryRevenue.Max(x => x.Revenue);
+                }
+                <div class="status-chart-list">
+                    @foreach (var item in Model.CategoryRevenue)
                     {
-                        @foreach (var item in Model.TopProducts)
+                        var width = maxCategoryRevenue <= 0 ? 0 : Math.Round((item.Revenue / maxCategoryRevenue) * 100, 2);
+                        <div class="status-chart-item">
+                            <div class="summary-row">
+                                <span>@item.Category</span>
+                                <strong>@item.Revenue.ToString("C0", priceCulture)</strong>
+                            </div>
+                            <div class="status-chart-track">
+                                <div class="status-chart-fill tone-brand" style="width:@width.ToString(CultureInfo.InvariantCulture)%"></div>
+                            </div>
+                            <div class="stock-line mt-2">Da ban @item.QuantitySold san pham</div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="table-shell chart-panel">
+                <div class="summary-row total mb-3">
+                    <span>Top san pham mang doanh thu cao</span>
+                    <strong>@Model.TopProducts.Count san pham</strong>
+                </div>
+                <table class="table align-middle text-white mb-0">
+                    <thead>
+                        <tr>
+                            <th>San pham</th>
+                            <th>Danh muc</th>
+                            <th>So luong ban</th>
+                            <th>Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.TopProducts.Count == 0)
                         {
-                            <tr>
-                                <td>@item.ProductName</td>
-                                <td>@item.Category</td>
-                                <td>@item.QuantitySold</td>
-                                <td>@item.Revenue.ToString("C0", priceCulture)</td>
-                            </tr>
+                            <tr><td colspan="4" class="text-center text-secondary py-4">Chua co du lieu ban hang hoan tat trong ky.</td></tr>
                         }
-                    }
-                </tbody>
-            </table>
-        </section>
-    </div>
+                        else
+                        {
+                            @foreach (var item in Model.TopProducts)
+                            {
+                                <tr>
+                                    <td>@item.ProductName</td>
+                                    <td>@item.Category</td>
+                                    <td>@item.QuantitySold</td>
+                                    <td>@item.Revenue.ToString("C0", priceCulture)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    }
 </section>
