@@ -3,30 +3,44 @@
 @{
     ViewData["Title"] = "Trang chủ";
     var isAdmin = User.IsInRole("Admin");
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
 <section class="hero-section">
     <div class="container hero-grid">
-        <div>
-            <span class="eyebrow">Nền tảng bán đồ công nghệ cho bài báo cáo</span>
-            <h1 class="hero-title">Web bán đồ công nghệ kết nối SQL Server, có đăng nhập và đặt hàng hoàn chỉnh.</h1>
-            <p class="hero-subtitle">Quản lý sản phẩm, giỏ hàng, đơn hàng và tài khoản ngay trên cùng một dự án ASP.NET Core MVC.</p>
+        <div class="hero-copy-shell">
+            <div class="hero-badge-row">
+                <span class="eyebrow">TVT Store</span>
+                <span class="hero-inline-note">Công nghệ chính hãng, giao nhanh, mua sắm thuận tiện</span>
+            </div>
+
+            <h1 class="hero-title">Chọn thiết bị phù hợp cho công việc, học tập và giải trí mỗi ngày.</h1>
+            <p class="hero-subtitle">Khám phá laptop, điện thoại, màn hình và phụ kiện công nghệ với mức giá rõ ràng, tồn kho minh bạch và trải nghiệm đặt hàng nhanh gọn.</p>
+
             <div class="hero-actions">
                 <a class="btn btn-brand" asp-controller="Products" asp-action="Index">Xem sản phẩm</a>
-                <a class="btn btn-outline-light" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+                @if (!isAuthenticated)
+                {
+                    <a class="btn btn-outline-light" asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+                }
             </div>
+
         </div>
-        <div class="stats-card">
-            <div class="stats-value">@Model.TotalProducts</div>
-            <div class="stats-label">Sản phẩm hiện có trong database</div>
-            <div class="mini-stats">
-                <div>
-                    <strong>@Model.Categories.Count</strong>
-                    <span>Danh mục</span>
+
+        <div class="stats-card stats-card-featured">
+            <div class="stats-label-top">Tổng quan Web</div>
+            <div class="hero-highlights hero-highlights-panel">
+                <div class="hero-highlight-card">
+                    <strong>@Model.TotalCustomers</strong>
+                    <span>Tài khoản đã tạo</span>
                 </div>
-                <div>
-                    <strong>@Model.FeaturedProducts.Count</strong>
-                    <span>Nổi bật</span>
+                <div class="hero-highlight-card">
+                    <strong>@Model.TotalProducts</strong>
+                    <span>Sản phẩm</span>
+                </div>
+                <div class="hero-highlight-card">
+                    <strong>@Model.TotalOrders</strong>
+                    <span>Đơn hàng</span>
                 </div>
             </div>
         </div>
@@ -44,7 +58,7 @@
     <div class="category-strip">
         @if (Model.Categories.Count == 0)
         {
-            <div class="empty-card">Chưa có sản phẩm trong database. Hãy đăng ký tài khoản đầu tiên để vào trang quản trị và thêm dữ liệu.</div>
+            <div class="empty-card">Chưa có sản phẩm trong hệ thống. Hãy thêm dữ liệu để bắt đầu hiển thị danh mục và sản phẩm.</div>
         }
         else
         {
@@ -67,7 +81,7 @@
         @foreach (var item in Model.FeaturedProducts)
         {
             <article class="product-card">
-                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id" class="product-card-link" aria-label="Xem chi tiet @item.Name"></a>
+                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id" class="product-card-link" aria-label="Xem chi tiết @item.Name"></a>
                 <img src="@item.ImageUrl" alt="@item.Name" class="product-image" />
                 <div class="product-meta">@item.Category &middot; @item.Brand</div>
                 <h3 class="product-title">@item.Name</h3>

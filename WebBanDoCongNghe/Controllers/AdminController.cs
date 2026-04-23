@@ -64,20 +64,23 @@ namespace WebBanDoCongNghe.Controllers
             category = category?.Trim();
             brand = brand?.Trim();
 
-            var productsQuery = _context.Products.AsNoTracking().AsQueryable();
+            var productsQuery = _context.Products
+                .Include(x => x.CategoryEntity)
+                .AsNoTracking()
+                .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
                 productsQuery = productsQuery.Where(x =>
                     x.Name.Contains(searchTerm) ||
                     x.Brand.Contains(searchTerm) ||
-                    x.Category.Contains(searchTerm) ||
+                    (x.CategoryEntity != null && x.CategoryEntity.Name.Contains(searchTerm)) ||
                     x.Description.Contains(searchTerm));
             }
 
             if (!string.IsNullOrWhiteSpace(category))
             {
-                productsQuery = productsQuery.Where(x => x.Category == category);
+                productsQuery = productsQuery.Where(x => x.CategoryEntity != null && x.CategoryEntity.Name == category);
             }
 
             if (!string.IsNullOrWhiteSpace(brand))
@@ -95,9 +98,8 @@ namespace WebBanDoCongNghe.Controllers
                 Products = await productsQuery
                     .OrderByDescending(x => x.CreatedAtUtc)
                     .ToListAsync(),
-                Categories = await _context.Products.AsNoTracking()
-                    .Select(x => x.Category)
-                    .Distinct()
+                Categories = await _context.Categories.AsNoTracking()
+                    .Select(x => x.Name)
                     .OrderBy(x => x)
                     .ToListAsync(),
                 Brands = await _context.Products.AsNoTracking()
@@ -115,12 +117,271 @@ namespace WebBanDoCongNghe.Controllers
         }
 
         [HttpGet]
-        public IActionResult CreateProduct()
+        public async Task<IActionResult> Categories(int? editId = null)
         {
-            return View(new ProductFormViewModel
+            var categories = await _context.Categories
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            var model = new AdminCategoriesViewModel
+            {
+                Categories = categories
+            };
+
+            if (editId.HasValue)
+            {
+                var category = categories.FirstOrDefault(x => x.Id == editId.Value);
+                if (category != null)
+                {
+                    model.EditCategoryId = category.Id;
+                    model.Name = category.Name;
+                    model.Description = category.Description;
+                }
+            }
+
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Users()
+        {
+            var model = new AdminUsersViewModel
+            {
+                Users = await _context.Users
+                    .AsNoTracking()
+                    .Where(x => x.Role == "Customer")
+                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .ToListAsync()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleUserLock(int id)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == id && x.Role == "Customer");
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            user.IsLocked = !user.IsLocked;
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = user.IsLocked
+                ? $"Đã khóa tài khoản {user.UserName}."
+                : $"Đã mở khóa tài khoản {user.UserName}.";
+
+            return RedirectToAction(nameof(Users));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateCategory(AdminCategoriesViewModel model)
+        {
+            await ValidateCategoryAsync(model.Name, null);
+
+            if (!ModelState.IsValid)
+            {
+                model.Categories = await _context.Categories.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+                return View("Categories", model);
+            }
+
+            _context.Categories.Add(new Category
+            {
+                Name = model.Name.Trim(),
+                Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
+                CreatedAtUtc = DateTime.UtcNow
+            });
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Đã thêm danh mục mới.";
+            return RedirectToAction(nameof(Categories));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateCategory(AdminCategoriesViewModel model)
+        {
+            if (!model.EditCategoryId.HasValue)
+            {
+                return RedirectToAction(nameof(Categories));
+            }
+
+            var category = await _context.Categories.FindAsync(model.EditCategoryId.Value);
+            if (category == null)
+            {
+                return NotFound();
+            }
+
+            await ValidateCategoryAsync(model.Name, category.Id);
+
+            if (!ModelState.IsValid)
+            {
+                model.Categories = await _context.Categories.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+                return View("Categories", model);
+            }
+
+            var newName = model.Name.Trim();
+
+            category.Name = newName;
+            category.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Đã cập nhật danh mục.";
+            return RedirectToAction(nameof(Categories));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteCategory(int id)
+        {
+            var category = await _context.Categories.FindAsync(id);
+            if (category == null)
+            {
+                return NotFound();
+            }
+
+            var hasProducts = await _context.Products.AnyAsync(x => x.CategoryId == category.Id);
+            if (hasProducts)
+            {
+                TempData["ErrorMessage"] = "Không thể xóa danh mục đang có sản phẩm.";
+                return RedirectToAction(nameof(Categories), new { editId = id });
+            }
+
+            _context.Categories.Remove(category);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Đã xóa danh mục.";
+            return RedirectToAction(nameof(Categories));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Inventory(string? searchTerm, int? productId)
+        {
+            searchTerm = searchTerm?.Trim();
+
+            var productsQuery = _context.Products
+                .Include(x => x.CategoryEntity)
+                .AsNoTracking()
+                .AsQueryable();
+            var transactionsQuery = _context.InventoryTransactions
+                .Include(x => x.Product)
+                .Include(x => x.Order)
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                productsQuery = productsQuery.Where(x =>
+                    x.Name.Contains(searchTerm) ||
+                    x.Brand.Contains(searchTerm) ||
+                    (x.CategoryEntity != null && x.CategoryEntity.Name.Contains(searchTerm)));
+
+                transactionsQuery = transactionsQuery.Where(x =>
+                    x.Product != null &&
+                    (x.Product.Name.Contains(searchTerm) ||
+                     x.Product.Brand.Contains(searchTerm) ||
+                     (x.Product.CategoryEntity != null && x.Product.CategoryEntity.Name.Contains(searchTerm))));
+            }
+
+            if (productId.HasValue)
+            {
+                productsQuery = productsQuery.Where(x => x.Id == productId.Value);
+                transactionsQuery = transactionsQuery.Where(x => x.ProductId == productId.Value);
+            }
+
+            var model = new AdminInventoryViewModel
+            {
+                Products = await productsQuery
+                    .OrderBy(x => x.Name)
+                    .ToListAsync(),
+                Transactions = await transactionsQuery
+                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .Take(40)
+                    .ToListAsync(),
+                ProductOptions = await _context.Products.AsNoTracking()
+                    .OrderBy(x => x.Name)
+                    .ToListAsync(),
+                SearchTerm = searchTerm,
+                ProductId = productId
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateInventory(int productId, InventoryTransactionType transactionType, int quantity, string? note)
+        {
+            if (quantity <= 0)
+            {
+                TempData["ErrorMessage"] = "Số lượng thao tác phải lớn hơn 0.";
+                return RedirectToAction(nameof(Inventory), new { productId });
+            }
+
+            var product = await _context.Products.FindAsync(productId);
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            var stockBefore = product.StockQuantity;
+            var stockAfter = stockBefore;
+
+            switch (transactionType)
+            {
+                case InventoryTransactionType.Import:
+                case InventoryTransactionType.Return:
+                    stockAfter += quantity;
+                    break;
+                case InventoryTransactionType.Export:
+                    if (stockBefore < quantity)
+                    {
+                        TempData["ErrorMessage"] = "Tồn kho không đủ để xuất.";
+                        return RedirectToAction(nameof(Inventory), new { productId });
+                    }
+
+                    stockAfter -= quantity;
+                    break;
+                case InventoryTransactionType.Adjustment:
+                    stockAfter = quantity;
+                    break;
+                default:
+                    TempData["ErrorMessage"] = "Loại giao dịch kho không hợp lệ.";
+                    return RedirectToAction(nameof(Inventory), new { productId });
+            }
+
+            var quantityChange = transactionType == InventoryTransactionType.Adjustment
+                ? stockAfter - stockBefore
+                : stockAfter - stockBefore;
+
+            if (quantityChange == 0)
+            {
+                TempData["ErrorMessage"] = "Tồn kho không thay đổi.";
+                return RedirectToAction(nameof(Inventory), new { productId });
+            }
+
+            product.StockQuantity = stockAfter;
+            AddInventoryTransaction(product, transactionType, quantityChange, stockBefore, stockAfter, note);
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = $"Đã cập nhật tồn kho cho {product.Name}.";
+            return RedirectToAction(nameof(Inventory), new { productId });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CreateProduct()
+        {
+            var model = new ProductFormViewModel
             {
                 ImageUrl = "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80"
-            });
+            };
+
+            await LoadProductFormCategoriesAsync(model);
+            return View(model);
         }
 
         [HttpPost]
@@ -128,20 +389,23 @@ namespace WebBanDoCongNghe.Controllers
         public async Task<IActionResult> CreateProduct(ProductFormViewModel model)
         {
             await ValidateProductNameAsync(model);
+            await ValidateProductCategoryAsync(model);
             await ValidateProductImageAsync(model);
 
             if (!ModelState.IsValid)
             {
+                await LoadProductFormCategoriesAsync(model);
                 return View(model);
             }
 
             var imageUrl = await ResolveImageUrlAsync(model.ImageUrl, model.ImageFile);
+            var category = await _context.Categories.FirstAsync(x => x.Name == model.Category.Trim());
 
             var product = new Product
             {
                 Name = model.Name.Trim(),
                 Brand = model.Brand.Trim(),
-                Category = model.Category.Trim(),
+                CategoryId = category.Id,
                 Description = model.Description.Trim(),
                 Price = model.Price,
                 ImageUrl = imageUrl,
@@ -153,20 +417,36 @@ namespace WebBanDoCongNghe.Controllers
             _context.Products.Add(product);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Da them san pham moi.";
+            if (product.StockQuantity > 0)
+            {
+                AddInventoryTransaction(
+                    product,
+                    InventoryTransactionType.Import,
+                    product.StockQuantity,
+                    0,
+                    product.StockQuantity,
+                    "Khởi tạo tồn kho khi thêm sản phẩm mới.");
+                await _context.SaveChangesAsync();
+            }
+
+            TempData["SuccessMessage"] = "Đã thêm sản phẩm mới.";
             return RedirectToAction(nameof(Products));
         }
 
         [HttpGet]
         public async Task<IActionResult> EditProduct(int id)
         {
-            var product = await _context.Products.FindAsync(id);
+            var product = await _context.Products
+                .Include(x => x.CategoryEntity)
+                .FirstOrDefaultAsync(x => x.Id == id);
             if (product == null)
             {
                 return NotFound();
             }
 
-            return View(MapToProductForm(product));
+            var model = MapToProductForm(product);
+            await LoadProductFormCategoriesAsync(model);
+            return View(model);
         }
 
         [HttpPost]
@@ -185,28 +465,44 @@ namespace WebBanDoCongNghe.Controllers
             }
 
             await ValidateProductNameAsync(model, existingProduct.Id);
+            await ValidateProductCategoryAsync(model);
             await ValidateProductImageAsync(model);
 
             if (!ModelState.IsValid)
             {
                 model.ExistingImageUrl = existingProduct.ImageUrl;
+                await LoadProductFormCategoriesAsync(model);
                 return View(model);
             }
 
             var oldImageUrl = existingProduct.ImageUrl;
             var newImageUrl = await ResolveImageUrlAsync(model.ImageUrl, model.ImageFile, oldImageUrl);
 
+            var categoryEntity = await _context.Categories.FirstAsync(x => x.Name == model.Category.Trim());
+
             existingProduct.Name = model.Name.Trim();
             existingProduct.Brand = model.Brand.Trim();
-            existingProduct.Category = model.Category.Trim();
+            existingProduct.CategoryId = categoryEntity.Id;
             existingProduct.Description = model.Description.Trim();
             existingProduct.Price = model.Price;
             existingProduct.ImageUrl = newImageUrl;
+            var previousStock = existingProduct.StockQuantity;
             existingProduct.StockQuantity = model.StockQuantity;
             existingProduct.IsFeatured = model.IsFeatured;
 
+            if (previousStock != existingProduct.StockQuantity)
+            {
+                AddInventoryTransaction(
+                    existingProduct,
+                    InventoryTransactionType.Adjustment,
+                    existingProduct.StockQuantity - previousStock,
+                    previousStock,
+                    existingProduct.StockQuantity,
+                    "Cập nhật tồn kho trong form sửa sản phẩm.");
+            }
+
             await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Da cap nhat san pham.";
+            TempData["SuccessMessage"] = "Đã cập nhật sản phẩm.";
             return RedirectToAction(nameof(Products));
         }
 
@@ -220,14 +516,14 @@ namespace WebBanDoCongNghe.Controllers
                 var hasOrderItems = await _context.OrderItems.AnyAsync(x => x.ProductId == id);
                 if (hasOrderItems)
                 {
-                    TempData["ErrorMessage"] = "Khong the xoa san pham da ton tai trong don hang.";
+                    TempData["ErrorMessage"] = "Không thể xóa sản phẩm đã tồn tại trong đơn hàng.";
                     return RedirectToAction(nameof(Products));
                 }
 
                 DeleteLocalImage(product.ImageUrl);
                 _context.Products.Remove(product);
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Da xoa san pham.";
+                TempData["SuccessMessage"] = "Đã xóa sản phẩm.";
             }
 
             return RedirectToAction(nameof(Products));
@@ -270,7 +566,7 @@ namespace WebBanDoCongNghe.Controllers
             var model = new AdminOrdersIndexViewModel
             {
                 Orders = await ordersQuery
-                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .OrderBy(x => x.CreatedAtUtc)
                     .ToListAsync(),
                 SearchTerm = searchTerm,
                 Status = status,
@@ -307,7 +603,10 @@ namespace WebBanDoCongNghe.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateOrderStatus(int id, OrderStatus status, string? searchTerm, OrderStatus? currentStatus, DateTime? fromDate, DateTime? toDate)
         {
-            var order = await _context.Orders.FindAsync(id);
+            var order = await _context.Orders
+                .Include(x => x.OrderItems)
+                .ThenInclude(x => x.Product)
+                .FirstOrDefaultAsync(x => x.Id == id);
             if (order == null)
             {
                 return NotFound();
@@ -315,49 +614,38 @@ namespace WebBanDoCongNghe.Controllers
 
             if (!CanTransition(order.Status, status))
             {
-                TempData["ErrorMessage"] = "Khong the chuyen trang thai don hang theo cach nay.";
+                TempData["ErrorMessage"] = "Không thể chuyển trạng thái đơn hàng theo cách này.";
                 return RedirectToAction(nameof(Orders), new { searchTerm, status = currentStatus, fromDate, toDate });
+            }
+
+            if (status == OrderStatus.Cancelled)
+            {
+                foreach (var item in order.OrderItems)
+                {
+                    if (item.Product == null)
+                    {
+                        continue;
+                    }
+
+                    var stockBefore = item.Product.StockQuantity;
+                    var stockAfter = stockBefore + item.Quantity;
+                    item.Product.StockQuantity = stockAfter;
+
+                    AddInventoryTransaction(
+                        item.Product,
+                        InventoryTransactionType.Return,
+                        item.Quantity,
+                        stockBefore,
+                        stockAfter,
+                        $"Hoàn kho do hủy đơn {order.OrderNumber}.",
+                        order.Id);
+                }
             }
 
             order.Status = status;
             await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Da cap nhat trang thai don hang.";
+            TempData["SuccessMessage"] = "Đã cập nhật trạng thái đơn hàng.";
             return RedirectToAction(nameof(Orders), new { searchTerm, status = currentStatus, fromDate, toDate });
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> Users()
-        {
-            var model = new AdminUsersViewModel
-            {
-                Users = await _context.Users
-                    .OrderByDescending(x => x.CreatedAtUtc)
-                    .ToListAsync()
-            };
-
-            return View(model);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateUserRole(int id, string role)
-        {
-            var user = await _context.Users.FindAsync(id);
-            if (user == null)
-            {
-                return NotFound();
-            }
-
-            if (role is not ("Admin" or "Customer"))
-            {
-                TempData["ErrorMessage"] = "Vai tro khong hop le.";
-                return RedirectToAction(nameof(Users));
-            }
-
-            user.Role = role;
-            await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = $"Da cap nhat vai tro cho tai khoan {user.UserName}.";
-            return RedirectToAction(nameof(Users));
         }
 
         private async Task ValidateProductNameAsync(ProductFormViewModel model, int? ignoreProductId = null)
@@ -369,7 +657,48 @@ namespace WebBanDoCongNghe.Controllers
 
             if (productExists)
             {
-                ModelState.AddModelError(nameof(model.Name), "Ten san pham da ton tai.");
+                ModelState.AddModelError(nameof(model.Name), "Tên sản phẩm đã tồn tại.");
+            }
+        }
+
+        private async Task ValidateProductCategoryAsync(ProductFormViewModel model)
+        {
+            if (string.IsNullOrWhiteSpace(model.Category))
+            {
+                ModelState.AddModelError(nameof(model.Category), "Hãy chọn danh mục.");
+                return;
+            }
+
+            var categoryName = model.Category.Trim();
+            var categoryExists = await _context.Categories.AnyAsync(x => x.Name == categoryName);
+            if (!categoryExists)
+            {
+                ModelState.AddModelError(nameof(model.Category), "Danh mục không tồn tại.");
+            }
+        }
+
+        private async Task ValidateCategoryAsync(string? categoryName, int? ignoreCategoryId)
+        {
+            if (string.IsNullOrWhiteSpace(categoryName))
+            {
+                ModelState.AddModelError(nameof(AdminCategoriesViewModel.Name), "Tên danh mục là bắt buộc.");
+                return;
+            }
+
+            var normalizedName = categoryName.Trim();
+            if (normalizedName.Length > 100)
+            {
+                ModelState.AddModelError(nameof(AdminCategoriesViewModel.Name), "Tên danh mục tối đa 100 ký tự.");
+                return;
+            }
+
+            var duplicated = await _context.Categories.AnyAsync(x =>
+                x.Id != ignoreCategoryId &&
+                x.Name.ToLower() == normalizedName.ToLower());
+
+            if (duplicated)
+            {
+                ModelState.AddModelError(nameof(AdminCategoriesViewModel.Name), "Tên danh mục đã tồn tại.");
             }
         }
 
@@ -397,7 +726,7 @@ namespace WebBanDoCongNghe.Controllers
                 .AsNoTracking()
                 .Where(x => filteredOrderIds.Contains(x.OrderId))
                 .Join(
-                    _context.Products.AsNoTracking(),
+                    _context.Products.AsNoTracking().Include(p => p.CategoryEntity),
                     orderItem => orderItem.ProductId,
                     product => product.Id,
                     (orderItem, product) => new
@@ -406,7 +735,7 @@ namespace WebBanDoCongNghe.Controllers
                         orderItem.ProductName,
                         orderItem.Quantity,
                         orderItem.LineTotal,
-                        product.Category
+                        Category = product.CategoryEntity != null ? product.CategoryEntity.Name : string.Empty
                     })
                 .ToListAsync();
 
@@ -522,28 +851,28 @@ namespace WebBanDoCongNghe.Controllers
             var builder = new StringBuilder();
 
             builder.AppendLine("<html><head><meta charset=\"utf-8\" /></head><body>");
-            builder.AppendLine($"<h2>Bao cao doanh thu tu {model.FromDate:dd/MM/yyyy} den {model.ToDate:dd/MM/yyyy}</h2>");
+            builder.AppendLine($"<h2>Báo cáo doanh thu từ {model.FromDate:dd/MM/yyyy} đến {model.ToDate:dd/MM/yyyy}</h2>");
             builder.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
-            builder.AppendLine("<tr><th>Chi so</th><th>Gia tri</th></tr>");
-            builder.AppendLine($"<tr><td>Tong don hang</td><td>{model.TotalOrders}</td></tr>");
-            builder.AppendLine($"<tr><td>Don hoan tat</td><td>{model.CompletedOrders}</td></tr>");
-            builder.AppendLine($"<tr><td>Don dang xu ly/cho</td><td>{model.PendingOrders}</td></tr>");
+            builder.AppendLine("<tr><th>Chỉ số</th><th>Giá trị</th></tr>");
+            builder.AppendLine($"<tr><td>Tổng đơn hàng</td><td>{model.TotalOrders}</td></tr>");
+            builder.AppendLine($"<tr><td>Đơn hoàn tất</td><td>{model.CompletedOrders}</td></tr>");
+            builder.AppendLine($"<tr><td>Đơn đang xử lý/chờ</td><td>{model.PendingOrders}</td></tr>");
             builder.AppendLine($"<tr><td>Doanh thu</td><td>{model.TotalRevenue.ToString(culture)}</td></tr>");
-            builder.AppendLine($"<tr><td>Gia tri trung binh/don</td><td>{model.AverageOrderValue.ToString(culture)}</td></tr>");
+            builder.AppendLine($"<tr><td>Giá trị trung bình/đơn</td><td>{model.AverageOrderValue.ToString(culture)}</td></tr>");
             builder.AppendLine("</table>");
 
-            builder.AppendLine("<h3>Doanh thu theo ngay</h3>");
+            builder.AppendLine("<h3>Doanh thu theo ngày</h3>");
             builder.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
-            builder.AppendLine("<tr><th>Ngay</th><th>So don</th><th>Doanh thu</th></tr>");
+            builder.AppendLine("<tr><th>Ngày</th><th>Số đơn</th><th>Doanh thu</th></tr>");
             foreach (var item in model.DailyRevenue)
             {
                 builder.AppendLine($"<tr><td>{item.Label}</td><td>{item.OrderCount}</td><td>{item.Revenue.ToString(culture)}</td></tr>");
             }
             builder.AppendLine("</table>");
 
-            builder.AppendLine("<h3>Top san pham</h3>");
+            builder.AppendLine("<h3>Top sản phẩm</h3>");
             builder.AppendLine("<table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
-            builder.AppendLine("<tr><th>San pham</th><th>Danh muc</th><th>So luong</th><th>Doanh thu</th></tr>");
+            builder.AppendLine("<tr><th>Sản phẩm</th><th>Danh mục</th><th>Số lượng</th><th>Doanh thu</th></tr>");
             foreach (var item in model.TopProducts)
             {
                 builder.AppendLine($"<tr><td>{System.Net.WebUtility.HtmlEncode(item.ProductName)}</td><td>{System.Net.WebUtility.HtmlEncode(item.Category)}</td><td>{item.QuantitySold}</td><td>{item.Revenue.ToString(culture)}</td></tr>");
@@ -561,7 +890,7 @@ namespace WebBanDoCongNghe.Controllers
                 Id = product.Id,
                 Name = product.Name,
                 Brand = product.Brand,
-                Category = product.Category,
+                Category = product.CategoryEntity?.Name ?? string.Empty,
                 Description = product.Description,
                 Price = product.Price,
                 ImageUrl = product.ImageUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) ? string.Empty : product.ImageUrl,
@@ -571,11 +900,20 @@ namespace WebBanDoCongNghe.Controllers
             };
         }
 
+        private async Task LoadProductFormCategoriesAsync(ProductFormViewModel model)
+        {
+            model.Categories = await _context.Categories
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => x.Name)
+                .ToListAsync();
+        }
+
         private async Task ValidateProductImageAsync(ProductFormViewModel model)
         {
             if (model.ImageFile == null && string.IsNullOrWhiteSpace(model.ImageUrl) && string.IsNullOrWhiteSpace(model.ExistingImageUrl))
             {
-                ModelState.AddModelError(nameof(model.ImageFile), "Hay nhap URL anh hoac tai anh tu may.");
+                ModelState.AddModelError(nameof(model.ImageFile), "Hãy nhập URL ảnh hoặc tải ảnh từ máy.");
             }
 
             if (model.ImageFile != null)
@@ -583,17 +921,17 @@ namespace WebBanDoCongNghe.Controllers
                 var extension = Path.GetExtension(model.ImageFile.FileName).ToLowerInvariant();
                 if (!AllowedImageExtensions.Contains(extension))
                 {
-                    ModelState.AddModelError(nameof(model.ImageFile), "Chi chap nhan file anh jpg, jpeg, png, webp hoac gif.");
+                    ModelState.AddModelError(nameof(model.ImageFile), "Chỉ chấp nhận file ảnh jpg, jpeg, png, webp hoặc gif.");
                 }
 
                 if (model.ImageFile.Length <= 0)
                 {
-                    ModelState.AddModelError(nameof(model.ImageFile), "File anh khong hop le.");
+                    ModelState.AddModelError(nameof(model.ImageFile), "File ảnh không hợp lệ.");
                 }
 
                 if (model.ImageFile.Length > 5 * 1024 * 1024)
                 {
-                    ModelState.AddModelError(nameof(model.ImageFile), "Dung luong anh toi da la 5MB.");
+                    ModelState.AddModelError(nameof(model.ImageFile), "Dung lượng ảnh tối đa là 5MB.");
                 }
             }
 
@@ -637,6 +975,29 @@ namespace WebBanDoCongNghe.Controllers
             {
                 System.IO.File.Delete(absolutePath);
             }
+        }
+
+        private void AddInventoryTransaction(
+            Product product,
+            InventoryTransactionType transactionType,
+            int quantityChange,
+            int stockBefore,
+            int stockAfter,
+            string? note,
+            int? orderId = null)
+        {
+            _context.InventoryTransactions.Add(new InventoryTransaction
+            {
+                ProductId = product.Id,
+                OrderId = orderId,
+                TransactionType = transactionType,
+                QuantityChange = quantityChange,
+                StockBefore = stockBefore,
+                StockAfter = stockAfter,
+                Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+                CreatedBy = User.Identity?.Name ?? "admin",
+                CreatedAtUtc = DateTime.UtcNow
+            });
         }
     }
 }

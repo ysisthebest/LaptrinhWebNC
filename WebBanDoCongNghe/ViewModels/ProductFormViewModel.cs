@@ -45,5 +45,7 @@ namespace WebBanDoCongNghe.ViewModels
         public bool IsFeatured { get; set; }
 
         public string ExistingImageUrl { get; set; } = string.Empty;
+
+        public IReadOnlyList<string> Categories { get; set; } = [];
     }
 }

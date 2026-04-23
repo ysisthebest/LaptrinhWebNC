@@ -32,41 +32,62 @@
         </div>
     </div>
 
-    <div class="admin-actions">
-        <a asp-action="Products" class="btn btn-brand">Quản lý sản phẩm</a>
-        <a asp-action="Orders" class="btn btn-outline-light">Quản lý đơn hàng</a>
-        <a asp-action="RevenueReport" class="btn btn-outline-light">Thống kê doanh thu</a>
-        <a asp-action="Users" class="btn btn-outline-light">Quản lý tài khoản</a>
-    </div>
+    <div class="admin-actions-panel mt-4">
+        <div class="section-heading mb-0">
+            <div>
+                <p class="section-kicker mb-2">Lối tắt</p>
+                <h2 class="h3 mb-0">Khu vực quản trị chính</h2>
+            </div>
+        </div>
 
-    <div class="table-shell mt-4">
-        <table class="table align-middle text-white mb-0">
-            <thead>
-                <tr>
-                    <th>Mã đơn</th>
-                    <th>Khách hàng</th>
-                    <th>Trạng thái</th>
-                    <th>Tổng tiền</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.LatestOrders.Count == 0)
-                {
-                    <tr><td colspan="4" class="text-center text-secondary py-4">Chưa có đơn hàng gần đây.</td></tr>
-                }
-                else
-                {
-                    @foreach (var item in Model.LatestOrders)
-                    {
-                        <tr>
-                            <td>@item.OrderNumber</td>
-                            <td>@item.CustomerName</td>
-                            <td><span class="status-pill">@item.Status.ToVietnamese()</span></td>
-                            <td>@item.TotalAmount.ToString("C0", priceCulture)</td>
-                        </tr>
-                    }
-                }
-            </tbody>
-        </table>
+        <div class="admin-actions-grid">
+            <a asp-action="Products" class="admin-action-card">
+                <span class="admin-action-icon">01</span>
+                <div>
+                    <strong>Quản lý sản phẩm</strong>
+                    <p>Thêm, sửa, xóa và cập nhật thông tin sản phẩm.</p>
+                </div>
+            </a>
+
+            <a asp-action="Orders" class="admin-action-card">
+                <span class="admin-action-icon">02</span>
+                <div>
+                    <strong>Quản lý đơn hàng</strong>
+                    <p>Theo dõi trạng thái, xử lý và kiểm tra giao dịch.</p>
+                </div>
+            </a>
+
+            <a asp-action="RevenueReport" class="admin-action-card">
+                <span class="admin-action-icon">03</span>
+                <div>
+                    <strong>Thống kê doanh thu</strong>
+                    <p>Xem báo cáo nhanh, doanh thu theo ngày và theo tháng.</p>
+                </div>
+            </a>
+
+            <a asp-action="Inventory" class="admin-action-card">
+                <span class="admin-action-icon">04</span>
+                <div>
+                    <strong>Quản lý tồn kho</strong>
+                    <p>Theo dõi nhập xuất, điều chỉnh tồn và lịch sử giao dịch kho.</p>
+                </div>
+            </a>
+
+            <a asp-action="Categories" class="admin-action-card">
+                <span class="admin-action-icon">05</span>
+                <div>
+                    <strong>Quản lý danh mục</strong>
+                    <p>Thêm, sửa, xóa danh mục và đồng bộ lựa chọn cho sản phẩm.</p>
+                </div>
+            </a>
+
+            <a asp-action="Users" class="admin-action-card">
+                <span class="admin-action-icon">06</span>
+                <div>
+                    <strong>Quản lý tài khoản</strong>
+                    <p>Khóa hoặc mở khóa tài khoản khách hàng khi cần.</p>
+                </div>
+            </a>
+        </div>
     </div>
 </section>

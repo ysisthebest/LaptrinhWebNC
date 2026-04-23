@@ -2,27 +2,27 @@
 @using WebBanDoCongNghe.Models
 @model WebBanDoCongNghe.ViewModels.AdminOrdersIndexViewModel
 @{
-    ViewData["Title"] = "Quan ly don hang";
+    ViewData["Title"] = "Quản lý đơn hàng";
 }
 
 <section class="container section-space">
     <div class="section-heading">
         <div>
-            <p class="section-kicker">Quan tri</p>
-            <h1 class="page-title">Quan ly don hang</h1>
+            <p class="section-kicker">Quản trị</p>
+            <h1 class="page-title">Quản lý đơn hàng</h1>
         </div>
     </div>
 
     <form method="get" class="filter-panel mb-4">
         <div class="row g-3 align-items-end">
             <div class="col-lg-4">
-                <label class="form-label" for="searchTerm">Tim kiem</label>
-                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Ma don, ten khach hang, so dien thoai..." />
+                <label class="form-label" for="searchTerm">Tìm kiếm</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Mã đơn, tên khách hàng, số điện thoại..." />
             </div>
             <div class="col-md-3">
-                <label class="form-label" for="status">Trang thai</label>
+                <label class="form-label" for="status">Trạng thái</label>
                 <select id="status" name="status" class="form-select">
-                    <option value="">Tat ca trang thai</option>
+                    <option value="">Tất cả trạng thái</option>
                     @foreach (OrderStatus item in Enum.GetValues(typeof(OrderStatus)))
                     {
                         <option value="@item" selected="@(Model.Status == item)">@item.ToVietnamese()</option>
@@ -30,18 +30,18 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label" for="fromDate">Tu ngay</label>
+                <label class="form-label" for="fromDate">Từ ngày</label>
                 <input id="fromDate" name="fromDate" type="date" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
             </div>
             <div class="col-md-2">
-                <label class="form-label" for="toDate">Den ngay</label>
+                <label class="form-label" for="toDate">Đến ngày</label>
                 <input id="toDate" name="toDate" type="date" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
             </div>
             <div class="col-md-1 d-grid">
-                <button type="submit" class="btn btn-brand">Loc</button>
+                <button type="submit" class="btn btn-brand">Lọc</button>
             </div>
             <div class="col-12">
-                <a asp-action="Orders" class="btn btn-outline-light">Bo loc</a>
+                <a asp-action="Orders" class="btn btn-outline-light">Bỏ lọc</a>
             </div>
         </div>
     </form>
@@ -50,17 +50,17 @@
         <table class="table align-middle text-white mb-0">
             <thead>
                 <tr>
-                    <th>Ma don</th>
-                    <th>Khach hang</th>
-                    <th>Ngay dat</th>
-                    <th>Tong tien</th>
-                    <th>Trang thai</th>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Ngày đặt</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Orders.Count == 0)
                 {
-                    <tr><td colspan="5" class="text-center text-secondary py-4">Khong tim thay don hang phu hop.</td></tr>
+                    <tr><td colspan="5" class="text-center text-secondary py-4">Không tìm thấy đơn hàng phù hợp.</td></tr>
                 }
                 else
                 {
@@ -88,7 +88,7 @@
                                             <option value="@statusItem" selected="@(item.Status == statusItem)">@statusItem.ToVietnamese()</option>
                                         }
                                     </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-light">Luu</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-light">Lưu</button>
                                 </form>
                             </td>
                         </tr>

@@ -31,6 +31,9 @@ namespace WebBanDoCongNghe.Models
         [Display(Name = "Vai trò")]
         public string Role { get; set; } = "Customer";
 
+        [Display(Name = "Khóa tài khoản")]
+        public bool IsLocked { get; set; }
+
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
         public ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();

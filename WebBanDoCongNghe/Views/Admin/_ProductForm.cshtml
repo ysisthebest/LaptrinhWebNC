@@ -17,7 +17,13 @@
     </div>
     <div class="col-md-4">
         <label asp-for="Category" class="form-label"></label>
-        <input asp-for="Category" class="form-control" />
+        <select asp-for="Category" class="form-select">
+            <option value="">Chọn danh mục</option>
+            @foreach (var item in Model.Categories)
+            {
+                <option value="@item">@item</option>
+            }
+        </select>
         <span asp-validation-for="Category" class="text-danger"></span>
     </div>
     <div class="col-md-4">
@@ -62,6 +68,7 @@
     </div>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-brand">Lưu sản phẩm</button>
+        <a asp-action="Categories" class="btn btn-outline-light">Quản lý danh mục</a>
         <a asp-action="Products" class="btn btn-outline-light">Quay lại</a>
     </div>
 </form>

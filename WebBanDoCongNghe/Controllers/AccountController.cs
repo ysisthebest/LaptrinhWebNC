@@ -1,9 +1,12 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using WebBanDoCongNghe.Data;
 using WebBanDoCongNghe.Extensions;
 using WebBanDoCongNghe.Models;
@@ -13,11 +16,17 @@ namespace WebBanDoCongNghe.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly AppDbContext _context;
+        private const int ResetPasswordTokenMinutes = 15;
+        private const string ResetPasswordCacheKeyPrefix = "reset-password:";
 
-        public AccountController(AppDbContext context)
+        private readonly AppDbContext _context;
+        private readonly IDistributedCache _cache;
+        private static readonly PasswordHasher<ApplicationUser> PasswordHasher = new();
+
+        public AccountController(AppDbContext context, IDistributedCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         [HttpGet]
@@ -33,14 +42,17 @@ namespace WebBanDoCongNghe.Controllers
         {
             ViewBag.ReturnUrl = returnUrl;
 
-            if (await _context.Users.AnyAsync(u => u.UserName == model.UserName))
+            var normalizedUserName = model.UserName.Trim();
+            var normalizedEmail = model.Email.Trim();
+
+            if (await _context.Users.AnyAsync(u => u.UserName == normalizedUserName))
             {
-                ModelState.AddModelError(nameof(model.UserName), "Ten dang nhap da ton tai.");
+                ModelState.AddModelError(nameof(model.UserName), "Tên đăng nhập đã tồn tại.");
             }
 
-            if (await _context.Users.AnyAsync(u => u.Email == model.Email))
+            if (await _context.Users.AnyAsync(u => u.Email == normalizedEmail))
             {
-                ModelState.AddModelError(nameof(model.Email), "Email da duoc su dung.");
+                ModelState.AddModelError(nameof(model.Email), "Email đã được sử dụng.");
             }
 
             if (!ModelState.IsValid)
@@ -48,22 +60,22 @@ namespace WebBanDoCongNghe.Controllers
                 return View(model);
             }
 
-            var isFirstUser = !await _context.Users.AnyAsync();
             var user = new ApplicationUser
             {
                 FullName = model.FullName.Trim(),
-                UserName = model.UserName.Trim(),
-                Email = model.Email.Trim(),
-                PasswordHash = model.Password,
-                Role = isFirstUser ? "Admin" : "Customer"
+                UserName = normalizedUserName,
+                Email = normalizedEmail,
+                PasswordHash = string.Empty,
+                Role = "Customer",
+                IsLocked = false
             };
+
+            user.PasswordHash = PasswordHasher.HashPassword(user, model.Password);
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = isFirstUser
-                ? "Tao tai khoan thanh cong. Tai khoan dau tien duoc cap quyen quan tri. Hay dang nhap de tiep tuc."
-                : "Dang ky thanh cong. Hay dang nhap de tiep tuc.";
+            TempData["SuccessMessage"] = "Đăng ký thành công. Hãy đăng nhập để tiếp tục.";
 
             return RedirectToAction(nameof(Login), new { returnUrl });
         }
@@ -88,16 +100,131 @@ namespace WebBanDoCongNghe.Controllers
 
             var loginValue = model.UserNameOrEmail.Trim();
             var user = await _context.Users.FirstOrDefaultAsync(u => u.UserName == loginValue || u.Email == loginValue);
-            if (user == null || user.PasswordHash != model.Password)
+            if (user == null)
             {
-                ModelState.AddModelError(string.Empty, "Thong tin dang nhap khong chinh xac.");
+                ModelState.AddModelError(string.Empty, "Thông tin đăng nhập không chính xác.");
+                return View(model);
+            }
+
+            var passwordCheck = VerifyPassword(user, model.Password);
+            if (!passwordCheck.IsValid)
+            {
+                ModelState.AddModelError(string.Empty, "Thông tin đăng nhập không chính xác.");
+                return View(model);
+            }
+
+            if (passwordCheck.NeedsRehash)
+            {
+                user.PasswordHash = PasswordHasher.HashPassword(user, model.Password);
+                await _context.SaveChangesAsync();
+            }
+
+            if (user.IsLocked)
+            {
+                ModelState.AddModelError(string.Empty, "Tài khoản của bạn hiện đang bị khóa.");
                 return View(model);
             }
 
             await SignInAsync(user, model.RememberMe);
-            TempData["SuccessMessage"] = $"Xin chao {user.FullName}!";
+            TempData["SuccessMessage"] = $"Xin chào {user.FullName}!";
 
             return LocalRedirect(returnUrl ?? Url.Action("Index", "Home")!);
+        }
+
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View(new ForgotPasswordViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var input = model.UserNameOrEmail.Trim();
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserName == input || u.Email == input);
+
+            string? resetLink = null;
+            string? resetPath = null;
+
+            if (user != null)
+            {
+                var token = GenerateResetPasswordToken();
+                var cacheEntryOptions = new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(ResetPasswordTokenMinutes)
+                };
+
+                await _cache.SetStringAsync(BuildResetPasswordCacheKey(token), user.Id.ToString(), cacheEntryOptions);
+
+                resetPath = Url.Action(nameof(ResetPassword), "Account", new { token })
+                    ?? $"/Account/ResetPassword?token={Uri.EscapeDataString(token)}";
+
+                resetLink = string.IsNullOrWhiteSpace(Request.Host.Value)
+                    ? resetPath
+                    : $"{Request.Scheme}://{Request.Host}{resetPath}";
+            }
+
+            return View(
+                "ForgotPasswordConfirmation",
+                new ForgotPasswordConfirmationViewModel
+                {
+                    ResetLink = resetLink,
+                    ResetPath = resetPath,
+                    ExpiresInMinutes = ResetPasswordTokenMinutes
+                });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ResetPassword(string? token)
+        {
+            if (string.IsNullOrWhiteSpace(token) || await _cache.GetStringAsync(BuildResetPasswordCacheKey(token)) == null)
+            {
+                TempData["ErrorMessage"] = "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.";
+                return RedirectToAction(nameof(ForgotPassword));
+            }
+
+            return View(new ResetPasswordViewModel
+            {
+                Token = token
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var cacheKey = BuildResetPasswordCacheKey(model.Token);
+            var userIdValue = await _cache.GetStringAsync(cacheKey);
+            if (string.IsNullOrWhiteSpace(userIdValue) || !int.TryParse(userIdValue, out var userId))
+            {
+                ModelState.AddModelError(string.Empty, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+                return View(model);
+            }
+
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null)
+            {
+                ModelState.AddModelError(string.Empty, "Không tìm thấy tài khoản cần đặt lại mật khẩu.");
+                return View(model);
+            }
+
+            user.PasswordHash = PasswordHasher.HashPassword(user, model.NewPassword);
+            await _context.SaveChangesAsync();
+            await _cache.RemoveAsync(cacheKey);
+
+            TempData["SuccessMessage"] = "Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.";
+            return RedirectToAction(nameof(Login));
         }
 
         [Authorize]
@@ -129,17 +256,18 @@ namespace WebBanDoCongNghe.Controllers
                 return NotFound();
             }
 
-            if (user.PasswordHash != model.CurrentPassword)
+            var passwordCheck = VerifyPassword(user, model.CurrentPassword);
+            if (!passwordCheck.IsValid)
             {
-                ModelState.AddModelError(nameof(model.CurrentPassword), "Mat khau hien tai khong dung.");
+                ModelState.AddModelError(nameof(model.CurrentPassword), "Mật khẩu hiện tại không đúng.");
                 return View(model);
             }
 
-            user.PasswordHash = model.NewPassword;
+            user.PasswordHash = PasswordHasher.HashPassword(user, model.NewPassword);
             await _context.SaveChangesAsync();
 
             await SignInAsync(user, false);
-            TempData["SuccessMessage"] = "Doi mat khau thanh cong.";
+            TempData["SuccessMessage"] = "Đổi mật khẩu thành công.";
             return RedirectToAction("Index", "Home");
         }
 
@@ -148,13 +276,45 @@ namespace WebBanDoCongNghe.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            TempData["SuccessMessage"] = "Ban da dang xuat.";
+            TempData["SuccessMessage"] = "Bạn đã đăng xuất.";
             return RedirectToAction("Index", "Home");
         }
 
         public IActionResult AccessDenied()
         {
             return View();
+        }
+
+        private static string GenerateResetPasswordToken()
+        {
+            return Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        }
+
+        private static string BuildResetPasswordCacheKey(string token)
+        {
+            return $"{ResetPasswordCacheKeyPrefix}{token}";
+        }
+
+        private static PasswordCheckResult VerifyPassword(ApplicationUser user, string providedPassword)
+        {
+            try
+            {
+                var result = PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, providedPassword);
+                return result switch
+                {
+                    PasswordVerificationResult.Success => new PasswordCheckResult(true, false),
+                    PasswordVerificationResult.SuccessRehashNeeded => new PasswordCheckResult(true, true),
+                    _ => user.PasswordHash == providedPassword
+                        ? new PasswordCheckResult(true, true)
+                        : new PasswordCheckResult(false, false)
+                };
+            }
+            catch (FormatException)
+            {
+                return user.PasswordHash == providedPassword
+                    ? new PasswordCheckResult(true, true)
+                    : new PasswordCheckResult(false, false);
+            }
         }
 
         private async Task SignInAsync(ApplicationUser user, bool rememberMe)
@@ -178,5 +338,7 @@ namespace WebBanDoCongNghe.Controllers
 
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
         }
+
+        private readonly record struct PasswordCheckResult(bool IsValid, bool NeedsRehash);
     }
 }

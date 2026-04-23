@@ -41,5 +41,6 @@ namespace WebBanDoCongNghe.Models
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
         public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+        public ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
     }
 }

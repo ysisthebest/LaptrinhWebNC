@@ -22,6 +22,9 @@
                 <input asp-for="Password" class="form-control" />
                 <span asp-validation-for="Password" class="text-danger"></span>
             </div>
+            <div class="col-12 text-end">
+                <a asp-action="ForgotPassword" class="table-link">Quên mật khẩu?</a>
+            </div>
             <div class="col-12 form-check ms-1">
                 <input asp-for="RememberMe" class="form-check-input" />
                 <label asp-for="RememberMe" class="form-check-label"></label>

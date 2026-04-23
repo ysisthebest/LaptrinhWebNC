@@ -1,0 +1,194 @@
+@using System.Globalization
+@using WebBanDoCongNghe.Models
+@model WebBanDoCongNghe.ViewModels.AdminInventoryViewModel
+@{
+    ViewData["Title"] = "Quản lý tồn kho";
+    var priceCulture = new CultureInfo("vi-VN");
+}
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div>
+            <p class="section-kicker">Quản trị</p>
+            <h1 class="page-title">Quản lý tồn kho</h1>
+        </div>
+    </div>
+
+    <div class="inventory-layout">
+        <div class="admin-card">
+            <div class="section-heading mb-3">
+                <div>
+                    <p class="section-kicker mb-2">Nhập xuất</p>
+                    <h2 class="h3 mb-0">Cập nhật tồn kho</h2>
+                </div>
+            </div>
+
+            <form asp-action="UpdateInventory" method="post" class="inventory-form-grid">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="form-label" for="productId">Sản phẩm</label>
+                    <select id="productId" name="productId" class="form-select" required>
+                        <option value="">Chọn sản phẩm</option>
+                        @foreach (var item in Model.ProductOptions)
+                        {
+                            <option value="@item.Id" selected="@(Model.ProductId == item.Id)">@item.Name (@item.StockQuantity)</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label" for="transactionType">Loại giao dịch</label>
+                    <select id="transactionType" name="transactionType" class="form-select" required>
+                        @foreach (InventoryTransactionType type in Enum.GetValues(typeof(InventoryTransactionType)))
+                        {
+                            if (type == InventoryTransactionType.Return)
+                            {
+                                continue;
+                            }
+
+                            <option value="@type">@type.ToVietnamese()</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label" for="quantity">Số lượng</label>
+                    <input id="quantity" name="quantity" type="number" min="1" class="form-control" required />
+                    <div class="form-text text-secondary">Với "Điều chỉnh", đây là tồn kho mới cần đặt.</div>
+                </div>
+
+                <div class="inventory-note-field">
+                    <label class="form-label" for="note">Ghi chú</label>
+                    <input id="note" name="note" class="form-control" maxlength="250" placeholder="Lý do nhập, xuất hoặc điều chỉnh..." />
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-brand">Lưu giao dịch</button>
+                    <a asp-action="Inventory" class="btn btn-outline-light">Làm mới</a>
+                </div>
+            </form>
+        </div>
+
+        <form method="get" class="filter-panel">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-6">
+                    <label class="form-label" for="searchTerm">Tìm kiếm sản phẩm</label>
+                    <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Tên, thương hiệu, danh mục..." />
+                </div>
+                <div class="col-lg-4">
+                    <label class="form-label" for="filterProductId">Lọc theo sản phẩm</label>
+                    <select id="filterProductId" name="productId" class="form-select">
+                        <option value="">Tất cả sản phẩm</option>
+                        @foreach (var item in Model.ProductOptions)
+                        {
+                            <option value="@item.Id" selected="@(Model.ProductId == item.Id)">@item.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-brand w-100">Lọc</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="table-shell">
+            <div class="section-heading mb-3">
+                <div>
+                    <p class="section-kicker mb-2">Tồn hiện tại</p>
+                    <h2 class="h3 mb-0">Danh sách sản phẩm</h2>
+                </div>
+            </div>
+
+            <table class="table align-middle text-white mb-0">
+                <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Giá</th>
+                        <th>Tồn kho</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Products.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-secondary py-4">Không tìm thấy sản phẩm.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Products)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@item.Name</div>
+                                    <div class="small text-secondary">@item.Brand</div>
+                                </td>
+                                <td>@item.Category</td>
+                                <td>@item.Price.ToString("C0", priceCulture)</td>
+                                <td>
+                                    <span class="status-pill @(item.StockQuantity > 0 ? "stock-positive" : "stock-empty")">@item.StockQuantity</span>
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Inventory" asp-route-productId="@item.Id" class="btn btn-sm btn-outline-light">Xem lịch sử</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-shell">
+            <div class="section-heading mb-3">
+                <div>
+                    <p class="section-kicker mb-2">Lịch sử</p>
+                    <h2 class="h3 mb-0">Giao dịch tồn kho gần đây</h2>
+                </div>
+            </div>
+
+            <table class="table align-middle text-white mb-0">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Sản phẩm</th>
+                        <th>Loại</th>
+                        <th>Biến động</th>
+                        <th>Tồn</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Transactions.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-secondary py-4">Chưa có giao dịch tồn kho.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Transactions)
+                        {
+                            <tr>
+                                <td>@item.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <div class="fw-semibold">@item.Product?.Name</div>
+                                    @if (item.Order != null)
+                                    {
+                                        <div class="small text-secondary">@item.Order.OrderNumber</div>
+                                    }
+                                </td>
+                                <td>@item.TransactionType.ToVietnamese()</td>
+                                <td class="@(item.QuantityChange >= 0 ? "transaction-positive" : "transaction-negative")">
+                                    @(item.QuantityChange > 0 ? "+" : string.Empty)@item.QuantityChange
+                                </td>
+                                <td>@item.StockBefore -> @item.StockAfter</td>
+                                <td>
+                                    <div>@(string.IsNullOrWhiteSpace(item.Note) ? "-" : item.Note)</div>
+                                    <div class="small text-secondary">@item.CreatedBy</div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

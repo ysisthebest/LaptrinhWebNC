@@ -1,4 +1,5 @@
 @using System.Globalization
+@using WebBanDoCongNghe.Models
 @model IReadOnlyList<WebBanDoCongNghe.Models.Order>
 @{
     ViewData["Title"] = "Đơn hàng";
@@ -42,7 +43,19 @@
                             <td>@order.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                             <td><span class="status-pill">@order.Status.ToVietnamese()</span></td>
                             <td>@order.TotalAmount.ToString("C0", new CultureInfo("vi-VN"))</td>
-                            <td><a asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-light">Chi tiết</a></td>
+                            <td>
+                                <div class="d-flex gap-2 justify-content-end flex-wrap">
+                                    <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-light">Chi tiết</a>
+                                    @if (!User.IsInRole("Admin") && order.Status == OrderStatus.Pending)
+                                    {
+                                        <form asp-action="Cancel" method="post" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@order.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
                         </tr>
                     }
                 }

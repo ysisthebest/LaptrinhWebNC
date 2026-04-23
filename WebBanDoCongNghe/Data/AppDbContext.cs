@@ -10,10 +10,12 @@ namespace WebBanDoCongNghe.Data
         }
 
         public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
+        public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
         public DbSet<CartItem> CartItems => Set<CartItem>();
         public DbSet<Order> Orders => Set<Order>();
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+        public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -27,9 +29,16 @@ namespace WebBanDoCongNghe.Data
                 .HasIndex(x => x.Email)
                 .IsUnique();
 
+            modelBuilder.Entity<Category>()
+                .HasIndex(x => x.Name)
+                .IsUnique();
+
             modelBuilder.Entity<Product>()
                 .Property(x => x.Price)
                 .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Product>()
+                .Ignore(x => x.Category);
 
             modelBuilder.Entity<CartItem>()
                 .HasIndex(x => new { x.UserId, x.ProductId })
@@ -54,6 +63,10 @@ namespace WebBanDoCongNghe.Data
             modelBuilder.Entity<OrderItem>()
                 .Property(x => x.LineTotal)
                 .HasPrecision(18, 2);
+
+            modelBuilder.Entity<InventoryTransaction>()
+                .Property(x => x.TransactionType)
+                .HasConversion<string>();
 
             modelBuilder.Entity<CartItem>()
                 .HasOne(x => x.User)
@@ -84,6 +97,24 @@ namespace WebBanDoCongNghe.Data
                 .WithMany(x => x.OrderItems)
                 .HasForeignKey(x => x.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Product>()
+                .HasOne(x => x.CategoryEntity)
+                .WithMany(x => x.Products)
+                .HasForeignKey(x => x.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<InventoryTransaction>()
+                .HasOne(x => x.Product)
+                .WithMany(x => x.InventoryTransactions)
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<InventoryTransaction>()
+                .HasOne(x => x.Order)
+                .WithMany(x => x.InventoryTransactions)
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

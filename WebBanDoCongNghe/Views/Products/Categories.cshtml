@@ -12,11 +12,6 @@
             <h1 class="page-title">Danh mục sản phẩm</h1>
             <p class="hero-subtitle">Xem nhanh từng nhóm sản phẩm, số lượng đang có và khoảng giá để đi vào đúng khu vực bạn cần.</p>
         </div>
-        <div class="catalog-summary">
-            <span class="info-badge accent">@Model.TotalCategories danh mục</span>
-            <span class="info-badge">@Model.TotalProducts sản phẩm</span>
-            <span class="info-badge">@Model.TotalFeaturedProducts nổi bật</span>
-        </div>
     </div>
 
     <div class="category-overview-grid">
@@ -35,23 +30,35 @@
                         }
                     </div>
                     <a asp-controller="Products" asp-action="Index" asp-route-category="@item.Name" class="product-title">@item.Name</a>
-                    <p class="product-desc">Còn hàng: @item.InStockCount sản phẩm. Phù hợp để lọc nhanh theo nhóm và tìm đúng tầm giá.</p>
+                    <p class="product-desc">
+                        @if (item.ProductCount > 0)
+                        {
+                            <text>Còn hàng: @item.InStockCount sản phẩm. Phù hợp để lọc nhanh theo nhóm và tìm đúng tầm giá.</text>
+                        }
+                        else
+                        {
+                            <text>Danh mục này đã được tạo và sẽ tự hiện ở đây ngay cả khi chưa có sản phẩm nào.</text>
+                        }
+                    </p>
                     <div class="category-meta-grid">
                         <div class="metric-card compact">
                             <span>Giá từ</span>
-                            <strong>@item.MinPrice.ToString("C0", priceCulture)</strong>
+                            <strong>@(item.ProductCount > 0 ? item.MinPrice.ToString("C0", priceCulture) : "-")</strong>
                         </div>
                         <div class="metric-card compact">
                             <span>Giá đến</span>
-                            <strong>@item.MaxPrice.ToString("C0", priceCulture)</strong>
+                            <strong>@(item.ProductCount > 0 ? item.MaxPrice.ToString("C0", priceCulture) : "-")</strong>
                         </div>
                     </div>
-                    <div class="active-filters mt-3">
-                        @foreach (var brand in item.Brands)
-                        {
-                            <span class="info-badge">@brand</span>
-                        }
-                    </div>
+                    @if (item.Brands.Count > 0)
+                    {
+                        <div class="active-filters mt-3">
+                            @foreach (var brand in item.Brands)
+                            {
+                                <span class="info-badge">@brand</span>
+                            }
+                        </div>
+                    }
                     <div class="product-footer mt-3">
                         <span class="stock-line">Kho còn hàng: @item.InStockCount / @item.ProductCount</span>
                         <a asp-controller="Products" asp-action="Index" asp-route-category="@item.Name" class="btn btn-sm btn-outline-light">Xem sản phẩm</a>

@@ -18,6 +18,11 @@ namespace WebBanDoCongNghe.Controllers
 
         public async Task<IActionResult> Index()
         {
+            if (User.IsInRole("Admin"))
+            {
+                return RedirectToAction("Orders", "Admin");
+            }
+
             var userId = User.GetUserId();
             if (userId == null)
             {
@@ -36,7 +41,7 @@ namespace WebBanDoCongNghe.Controllers
             }
 
             var orders = await query
-                .OrderByDescending(x => x.CreatedAtUtc)
+                .OrderBy(x => x.CreatedAtUtc)
                 .ToListAsync();
 
             return View(orders);
@@ -67,6 +72,69 @@ namespace WebBanDoCongNghe.Controllers
             }
 
             return View(order);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            if (User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
+            var userId = User.GetUserId();
+            if (userId == null)
+            {
+                return Challenge();
+            }
+
+            var order = await _context.Orders
+                .Include(x => x.OrderItems)
+                .ThenInclude(x => x.Product)
+                .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId.Value);
+
+            if (order == null)
+            {
+                return NotFound();
+            }
+
+            if (order.Status != Models.OrderStatus.Pending)
+            {
+                TempData["ErrorMessage"] = "Chỉ có thể hủy đơn hàng khi đơn chưa được xử lý.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            foreach (var item in order.OrderItems)
+            {
+                if (item.Product == null)
+                {
+                    continue;
+                }
+
+                var stockBefore = item.Product.StockQuantity;
+                var stockAfter = stockBefore + item.Quantity;
+                item.Product.StockQuantity = stockAfter;
+
+                _context.Add(new Models.InventoryTransaction
+                {
+                    ProductId = item.ProductId,
+                    OrderId = order.Id,
+                    TransactionType = Models.InventoryTransactionType.Return,
+                    QuantityChange = item.Quantity,
+                    StockBefore = stockBefore,
+                    StockAfter = stockAfter,
+                    Note = $"Hoàn kho do khách hàng hủy đơn {order.OrderNumber}.",
+                    CreatedBy = User.Identity?.Name ?? "system",
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+            }
+
+            order.Status = Models.OrderStatus.Cancelled;
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Đơn hàng đã được hủy thành công.";
+            return RedirectToAction(nameof(Details), new { id });
         }
     }
 }

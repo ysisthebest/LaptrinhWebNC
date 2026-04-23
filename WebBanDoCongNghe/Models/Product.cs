@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace WebBanDoCongNghe.Models
 {
@@ -14,9 +15,11 @@ namespace WebBanDoCongNghe.Models
         [StringLength(120)]
         public string Brand { get; set; } = string.Empty;
 
-        [Required]
-        [StringLength(100)]
-        public string Category { get; set; } = string.Empty;
+        public int CategoryId { get; set; }
+        public Category? CategoryEntity { get; set; }
+
+        [NotMapped]
+        public string Category => CategoryEntity?.Name ?? string.Empty;
 
         [Required]
         [StringLength(2000)]
@@ -41,5 +44,6 @@ namespace WebBanDoCongNghe.Models
 
         public ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
         public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+        public ICollection<InventoryTransaction> InventoryTransactions { get; set; } = new List<InventoryTransaction>();
     }
 }

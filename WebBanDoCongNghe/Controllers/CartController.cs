@@ -237,9 +237,30 @@ namespace WebBanDoCongNghe.Controllers
             var executionStrategy = _context.Database.CreateExecutionStrategy();
             Order? order = null;
 
-            await executionStrategy.ExecuteAsync(async () =>
+            try
             {
+                await executionStrategy.ExecuteAsync(async () =>
+                {
                 await using var transaction = await _context.Database.BeginTransactionAsync();
+
+                var checkoutItems = await _context.CartItems
+                    .Include(x => x.Product)
+                    .Where(x => x.UserId == userId.Value)
+                    .OrderByDescending(x => x.CreatedAtUtc)
+                    .ToListAsync();
+
+                if (checkoutItems.Count == 0)
+                {
+                    throw new InvalidOperationException("Giỏ hàng của bạn đang trống.");
+                }
+
+                foreach (var item in checkoutItems)
+                {
+                    if (item.Product == null || item.Product.StockQuantity < item.Quantity)
+                    {
+                        throw new InvalidOperationException($"Sản phẩm {item.Product?.Name ?? "không xác định"} không đủ số lượng tồn.");
+                    }
+                }
 
                 order = new Order
                 {
@@ -249,16 +270,18 @@ namespace WebBanDoCongNghe.Controllers
                     PhoneNumber = model.PhoneNumber.Trim(),
                     ShippingAddress = model.ShippingAddress.Trim(),
                     Note = model.Note?.Trim(),
-                    TotalAmount = items.Sum(x => (x.Product?.Price ?? 0) * x.Quantity),
+                    TotalAmount = checkoutItems.Sum(x => (x.Product?.Price ?? 0) * x.Quantity),
                     Status = OrderStatus.Pending
                 };
 
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                foreach (var item in items)
+                foreach (var item in checkoutItems)
                 {
-                    item.Product!.StockQuantity -= item.Quantity;
+                    var stockBefore = item.Product!.StockQuantity;
+                    var stockAfter = stockBefore - item.Quantity;
+                    item.Product.StockQuantity = stockAfter;
                     _context.OrderItems.Add(new OrderItem
                     {
                         OrderId = order.Id,
@@ -268,12 +291,33 @@ namespace WebBanDoCongNghe.Controllers
                         Quantity = item.Quantity,
                         LineTotal = item.Product.Price * item.Quantity
                     });
+
+                    _context.InventoryTransactions.Add(new InventoryTransaction
+                    {
+                        ProductId = item.ProductId,
+                        OrderId = order.Id,
+                        TransactionType = InventoryTransactionType.Export,
+                        QuantityChange = -item.Quantity,
+                        StockBefore = stockBefore,
+                        StockAfter = stockAfter,
+                        Note = $"Xuất kho cho đơn hàng {order.OrderNumber}.",
+                        CreatedBy = User.Identity?.Name ?? "system",
+                        CreatedAtUtc = DateTime.UtcNow
+                    });
                 }
 
-                _context.CartItems.RemoveRange(items);
+                _context.CartItems.RemoveRange(checkoutItems);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
-            });
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                model.Items = await GetCartItemsAsync(userId.Value);
+                model.Subtotal = model.Items.Sum(x => (x.Product?.Price ?? 0) * x.Quantity);
+                return View(model);
+            }
 
             TempData["SuccessMessage"] = $"Đặt hàng thành công. Mã đơn của bạn là {order!.OrderNumber}.";
             return RedirectToAction("Details", "Orders", new { id = order!.Id });
@@ -295,7 +339,7 @@ namespace WebBanDoCongNghe.Controllers
                 return null;
             }
 
-            TempData["ErrorMessage"] = "Tai khoan quan tri khong su dung gio hang.";
+            TempData["ErrorMessage"] = "Tài khoản quản trị không sử dụng giỏ hàng.";
             return RedirectToAction("Index", "Admin");
         }
     }

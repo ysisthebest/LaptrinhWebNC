@@ -27,20 +27,23 @@ namespace WebBanDoCongNghe.Controllers
             category = category?.Trim();
             brand = brand?.Trim();
 
-            var productsQuery = _context.Products.AsNoTracking().AsQueryable();
+            var productsQuery = _context.Products
+                .Include(p => p.CategoryEntity)
+                .AsNoTracking()
+                .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
                 productsQuery = productsQuery.Where(p =>
                     p.Name.Contains(searchTerm) ||
                     p.Brand.Contains(searchTerm) ||
-                    p.Category.Contains(searchTerm) ||
+                    (p.CategoryEntity != null && p.CategoryEntity.Name.Contains(searchTerm)) ||
                     p.Description.Contains(searchTerm));
             }
 
             if (!string.IsNullOrWhiteSpace(category))
             {
-                productsQuery = productsQuery.Where(p => p.Category == category);
+                productsQuery = productsQuery.Where(p => p.CategoryEntity != null && p.CategoryEntity.Name == category);
             }
 
             if (!string.IsNullOrWhiteSpace(brand))
@@ -79,9 +82,8 @@ namespace WebBanDoCongNghe.Controllers
             var model = new ProductsIndexViewModel
             {
                 Products = await productsQuery.ToListAsync(),
-                Categories = await _context.Products.AsNoTracking()
-                    .Select(p => p.Category)
-                    .Distinct()
+                Categories = await _context.Categories.AsNoTracking()
+                    .Select(x => x.Name)
                     .OrderBy(x => x)
                     .ToListAsync(),
                 Brands = await _context.Products.AsNoTracking()
@@ -105,23 +107,26 @@ namespace WebBanDoCongNghe.Controllers
 
         public async Task<IActionResult> Categories()
         {
-            var categories = await _context.Products
+            var categoryEntities = await _context.Categories
+                .Include(c => c.Products)
                 .AsNoTracking()
-                .GroupBy(p => p.Category)
-                .Select(group => new ProductCategorySummaryViewModel
+                .ToListAsync();
+
+            var categories = categoryEntities
+                .Select(category => new ProductCategorySummaryViewModel
                 {
-                    Name = group.Key,
-                    ProductCount = group.Count(),
-                    InStockCount = group.Count(p => p.StockQuantity > 0),
-                    FeaturedCount = group.Count(p => p.IsFeatured),
-                    MinPrice = group.Min(p => p.Price),
-                    MaxPrice = group.Max(p => p.Price),
-                    CoverImageUrl = group
+                    Name = category.Name,
+                    ProductCount = category.Products.Count,
+                    InStockCount = category.Products.Count(p => p.StockQuantity > 0),
+                    FeaturedCount = category.Products.Count(p => p.IsFeatured),
+                    MinPrice = category.Products.Count != 0 ? category.Products.Min(p => p.Price) : 0,
+                    MaxPrice = category.Products.Count != 0 ? category.Products.Max(p => p.Price) : 0,
+                    CoverImageUrl = category.Products
                         .OrderByDescending(p => p.IsFeatured)
                         .ThenByDescending(p => p.CreatedAtUtc)
                         .Select(p => p.ImageUrl)
-                        .FirstOrDefault() ?? string.Empty,
-                    Brands = group.Select(p => p.Brand)
+                        .FirstOrDefault() ?? "/uploads/products/logo-shop.png",
+                    Brands = category.Products.Select(p => p.Brand)
                         .Distinct()
                         .OrderBy(x => x)
                         .Take(4)
@@ -129,7 +134,7 @@ namespace WebBanDoCongNghe.Controllers
                 })
                 .OrderByDescending(x => x.ProductCount)
                 .ThenBy(x => x.Name)
-                .ToListAsync();
+                .ToList();
 
             var model = new ProductCategoriesViewModel
             {
@@ -145,6 +150,7 @@ namespace WebBanDoCongNghe.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var product = await _context.Products
+                .Include(p => p.CategoryEntity)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -154,14 +160,16 @@ namespace WebBanDoCongNghe.Controllers
             }
 
             var relatedProducts = await _context.Products
+                .Include(p => p.CategoryEntity)
                 .AsNoTracking()
-                .Where(p => p.Category == product.Category && p.Id != id)
+                .Where(p => p.CategoryId == product.CategoryId && p.Id != id)
                 .OrderByDescending(p => p.IsFeatured)
                 .ThenBy(p => p.Name)
                 .Take(4)
                 .ToListAsync();
 
             var sameBrandProducts = await _context.Products
+                .Include(p => p.CategoryEntity)
                 .AsNoTracking()
                 .Where(p => p.Brand == product.Brand && p.Id != id)
                 .OrderByDescending(p => p.CreatedAtUtc)

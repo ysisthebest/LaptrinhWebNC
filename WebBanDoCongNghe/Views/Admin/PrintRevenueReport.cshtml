@@ -24,21 +24,21 @@
     </style>
 </head>
 <body>
-    <h1>Bao cao doanh thu</h1>
+    <h1>Báo cáo doanh thu</h1>
     <div class="meta">Khoang thoi gian: @Model.FromDate.ToString("dd/MM/yyyy") - @Model.ToDate.ToString("dd/MM/yyyy")</div>
 
     <div class="grid">
-        <div class="card"><strong>Tong doanh thu</strong><div>@Model.TotalRevenue.ToString("C0", priceCulture)</div></div>
-        <div class="card"><strong>Tong don</strong><div>@Model.TotalOrders</div></div>
+        <div class="card"><strong>Tổng doanh thu</strong><div>@Model.TotalRevenue.ToString("C0", priceCulture)</div></div>
+        <div class="card"><strong>Tổng đơn</strong><div>@Model.TotalOrders</div></div>
         <div class="card"><strong>Don hoan tat</strong><div>@Model.CompletedOrders</div></div>
-        <div class="card"><strong>Gia tri TB / don</strong><div>@Model.AverageOrderValue.ToString("C0", priceCulture)</div></div>
+        <div class="card"><strong>Giá trị TB / đơn</strong><div>@Model.AverageOrderValue.ToString("C0", priceCulture)</div></div>
     </div>
 
-    <h2>Doanh thu theo ngay</h2>
+    <h2>Doanh thu theo ngày</h2>
     <table>
         <thead>
             <tr>
-                <th>Ngay</th>
+                <th>Ngày</th>
                 <th>So don</th>
                 <th>Doanh thu</th>
             </tr>
@@ -55,13 +55,13 @@
         </tbody>
     </table>
 
-    <h2>Top san pham</h2>
+    <h2>Top sản phẩm</h2>
     <table>
         <thead>
             <tr>
-                <th>San pham</th>
-                <th>Danh muc</th>
-                <th>So luong</th>
+                <th>Sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Số lượng</th>
                 <th>Doanh thu</th>
             </tr>
         </thead>
@@ -79,7 +79,7 @@
     </table>
 
     <div class="actions">
-        <button onclick="window.print()">In / Luu PDF</button>
+        <button onclick="window.print()">In / Lưu PDF</button>
     </div>
 </body>
 </html>

@@ -15,37 +15,38 @@
         <table class="table align-middle text-white mb-0">
             <thead>
                 <tr>
-                    <th>Tài khoản</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ và tên</th>
                     <th>Email</th>
-                    <th>Vai trò</th>
-                    <th>Đổi vai trò</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end"></th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Users.Count == 0)
                 {
-                    <tr><td colspan="4" class="text-center text-secondary py-4">Chưa có tài khoản nào.</td></tr>
+                    <tr><td colspan="5" class="text-center text-secondary py-4">Chưa có tài khoản khách hàng nào.</td></tr>
                 }
                 else
                 {
                     @foreach (var user in Model.Users)
                     {
                         <tr>
-                            <td>
-                                <div class="fw-semibold">@user.UserName</div>
-                                <div class="small text-secondary">@user.FullName</div>
-                            </td>
+                            <td class="fw-semibold">@user.UserName</td>
+                            <td>@user.FullName</td>
                             <td>@user.Email</td>
-                            <td><span class="status-pill">@user.Role</span></td>
                             <td>
-                                <form asp-action="UpdateUserRole" method="post" class="d-flex gap-2 align-items-center">
+                                <span class="status-pill @(user.IsLocked ? "lock-pill" : "unlock-pill")">
+                                    @(user.IsLocked ? "Đã khóa" : "Hoạt động")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="ToggleUserLock" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@user.Id" />
-                                    <select name="role" class="form-select form-select-sm">
-                                        <option value="Customer" selected="@(user.Role == "Customer")">Customer</option>
-                                        <option value="Admin" selected="@(user.Role == "Admin")">Admin</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-light">Lưu</button>
+                                    <button type="submit" class="btn btn-sm @(user.IsLocked ? "btn-brand" : "btn-outline-danger")">
+                                        @(user.IsLocked ? "Mở khóa" : "Khóa tài khoản")
+                                    </button>
                                 </form>
                             </td>
                         </tr>

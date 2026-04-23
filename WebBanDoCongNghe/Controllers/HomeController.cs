@@ -19,19 +19,20 @@ namespace WebBanDoCongNghe.Controllers
         public async Task<IActionResult> Index()
         {
             var featuredProducts = await _context.Products
+                .Include(p => p.CategoryEntity)
                 .Where(p => p.IsFeatured)
                 .OrderByDescending(p => p.CreatedAtUtc)
                 .Take(6)
                 .ToListAsync();
 
             var latestProducts = await _context.Products
+                .Include(p => p.CategoryEntity)
                 .OrderByDescending(p => p.CreatedAtUtc)
                 .Take(8)
                 .ToListAsync();
 
-            var categories = await _context.Products
-                .Select(p => p.Category)
-                .Distinct()
+            var categories = await _context.Categories
+                .Select(x => x.Name)
                 .OrderBy(x => x)
                 .ToListAsync();
 
@@ -40,7 +41,9 @@ namespace WebBanDoCongNghe.Controllers
                 FeaturedProducts = featuredProducts,
                 LatestProducts = latestProducts,
                 Categories = categories,
-                TotalProducts = await _context.Products.CountAsync()
+                TotalCustomers = await _context.Users.CountAsync(x => x.Role != "Admin"),
+                TotalProducts = await _context.Products.CountAsync(),
+                TotalOrders = await _context.Orders.CountAsync()
             };
 
             return View(model);

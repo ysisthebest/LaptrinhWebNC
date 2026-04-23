@@ -1,4 +1,5 @@
 @using System.Globalization
+@using WebBanDoCongNghe.Models
 @model WebBanDoCongNghe.Models.Order
 @{
     ViewData["Title"] = Model.OrderNumber;
@@ -10,7 +11,17 @@
             <p class="section-kicker">Chi tiết đơn hàng</p>
             <h1 class="page-title">@Model.OrderNumber</h1>
         </div>
-        <span class="status-pill">@Model.Status.ToVietnamese()</span>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <span class="status-pill">@Model.Status.ToVietnamese()</span>
+            @if (!User.IsInRole("Admin") && Model.Status == OrderStatus.Pending)
+            {
+                <form asp-action="Cancel" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn hàng</button>
+                </form>
+            }
+        </div>
     </div>
 
     <div class="row g-4">
